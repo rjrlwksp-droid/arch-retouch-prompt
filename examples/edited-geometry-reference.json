@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "stage": "ready",
+  "targets": ["chatgpt-image"],
+  "images": [
+    {
+      "id": "img-approved-03",
+      "role": "original",
+      "confirmed_text": "이미지 1은 승인된 03 결과이며 이번 편집 베이스다.",
+      "prompt_text": "이미지 1의 승인된 03 결과를 편집 베이스로 사용한다."
+    },
+    {
+      "id": "img-geometry-01",
+      "role": "geometry-reference",
+      "confirmed_text": "이미지 2는 01 원본이며 표시한 한 창의 형상만 참고한다.",
+      "prompt_text": "이미지 2의 01 원본에서는 표시한 한 창의 위치, 크기, 프레임과 분할 형상만 참고한다."
+    }
+  ],
+  "conditions": [
+    {
+      "id": "c-form",
+      "domain": "form",
+      "scope": "이미지 1 건물 전체",
+      "attribute": "매스 배치 층수 높이 지붕선",
+      "decision": "preserve",
+      "confirmed_text": "03 결과의 건물 형상을 유지한다.",
+      "prompt_text": "이미지 1의 건물 매스, 배치, 층수, 높이와 지붕선을 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-openings-preserve",
+      "domain": "openings",
+      "scope": "복원 대상 외 모든 창",
+      "attribute": "위치 크기 개수 프레임 분할 색",
+      "decision": "preserve",
+      "confirmed_text": "복원 대상 외 창은 03 결과를 유지한다.",
+      "prompt_text": "복원 대상으로 표시한 한 창을 제외한 모든 창의 위치, 크기, 개수, 프레임, 분할과 색은 이미지 1 그대로 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-openings-restore",
+      "domain": "openings",
+      "scope": "복원 대상으로 표시한 한 창",
+      "attribute": "위치 크기 프레임 분할",
+      "decision": "change",
+      "confirmed_text": "표시한 한 창만 01 형상으로 복원한다.",
+      "prompt_text": "복원 대상으로 표시한 한 창만 이미지 2의 위치, 크기, 프레임과 분할 형상으로 복원한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-facade",
+      "domain": "facade",
+      "scope": "이미지 1 입면 전체",
+      "attribute": "발코니 루버 기둥 외장재",
+      "decision": "preserve",
+      "confirmed_text": "03 결과의 나머지 입면을 유지한다.",
+      "prompt_text": "이미지 1의 발코니, 루버, 기둥과 외장재를 유지하고 이미지 2의 다른 입면 요소나 재료는 가져오지 않는다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-view",
+      "domain": "viewpoint",
+      "scope": "이미지 1 카메라",
+      "attribute": "보이는 면 지평선 소실선 프레이밍 종횡비",
+      "decision": "preserve",
+      "confirmed_text": "03 결과의 시점을 유지한다.",
+      "prompt_text": "이미지 1의 보이는 면, 지평선, 소실선, 프레이밍과 종횡비를 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-local",
+      "domain": "local",
+      "scope": "복원한 한 창의 맞닿는 경계",
+      "attribute": "반사 그림자 접촉 경계",
+      "decision": "enhance",
+      "confirmed_text": "복원한 창 주변 연결만 정리한다.",
+      "prompt_text": "복원한 한 창과 맞닿는 경계의 반사와 그림자만 이미지 1의 빛에 맞게 연결한다.",
+      "status": "confirmed"
+    }
+  ],
+  "unresolved": [],
+  "remaining_slots": [],
+  "visual_checks": [
+    "표시한 한 창의 위치, 크기, 프레임과 분할만 01 원본과 같은지 본다.",
+    "그 밖의 모든 창 색과 배열이 승인된 03 결과 그대로인지 본다.",
+    "건물 매스, 외장재, 시점과 주변 빛이 03 결과에서 바뀌지 않았는지 본다."
+  ],
+  "prompts": {
+    "chatgpt-image": {
+      "condition_ids": ["c-form", "c-openings-preserve", "c-openings-restore", "c-facade", "c-view", "c-local"],
+      "image_ids": ["img-approved-03", "img-geometry-01"],
+      "body": "이미지 1의 승인된 03 결과를 편집 베이스로 사용한다. 이미지 2의 01 원본에서는 표시한 한 창의 위치, 크기, 프레임과 분할 형상만 참고한다. 이미지 1의 건물 매스, 배치, 층수, 높이와 지붕선을 유지한다. 복원 대상으로 표시한 한 창을 제외한 모든 창의 위치, 크기, 개수, 프레임, 분할과 색은 이미지 1 그대로 유지한다. 복원 대상으로 표시한 한 창만 이미지 2의 위치, 크기, 프레임과 분할 형상으로 복원한다. 이미지 1의 발코니, 루버, 기둥과 외장재를 유지하고 이미지 2의 다른 입면 요소나 재료는 가져오지 않는다. 이미지 1의 보이는 면, 지평선, 소실선, 프레이밍과 종횡비를 유지한다. 복원한 한 창과 맞닿는 경계의 반사와 그림자만 이미지 1의 빛에 맞게 연결한다."
+    }
+  }
+}

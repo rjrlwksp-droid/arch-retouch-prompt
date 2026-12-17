@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "stage": "ready",
+  "targets": ["chatgpt-image"],
+  "images": [
+    {
+      "id": "img-storyboard-marking",
+      "role": "original",
+      "roles": ["storyboard", "marking"],
+      "confirmed_text": "이미지 1은 편집 베이스인 한 장 콘티이며 표시선은 수정 구역 지시다.",
+      "prompt_text": "이미지 1을 편집 베이스와 배치 콘티로 사용하고 표시선은 수정 구역 지시로만 사용한다."
+    }
+  ],
+  "conditions": [
+    {
+      "id": "c-form",
+      "domain": "form",
+      "scope": "이미지 1 건물 전체",
+      "attribute": "매스 배치 층수 높이 지붕선",
+      "decision": "preserve",
+      "confirmed_text": "콘티의 건물 매스와 배치를 유지한다.",
+      "prompt_text": "이미지 1 건물의 매스, 배치, 층수, 높이와 지붕선을 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-openings",
+      "domain": "openings",
+      "scope": "표시 구역 외 개구부",
+      "attribute": "위치 크기 개수 프레임 분할",
+      "decision": "preserve",
+      "confirmed_text": "표시 구역 외 창호를 유지한다.",
+      "prompt_text": "표시 구역 밖 개구부와 창호의 위치, 크기, 개수, 프레임과 분할을 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-facade",
+      "domain": "facade",
+      "scope": "표시 구역 외 입면",
+      "attribute": "발코니 루버 기둥",
+      "decision": "preserve",
+      "confirmed_text": "표시 구역 외 입면 요소를 유지한다.",
+      "prompt_text": "표시 구역 밖 발코니, 루버와 기둥의 형상 및 배치를 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-view",
+      "domain": "viewpoint",
+      "scope": "이미지 1 카메라",
+      "attribute": "보이는 면 지평선 소실선 프레이밍 종횡비",
+      "decision": "preserve",
+      "confirmed_text": "콘티의 시점과 구도를 유지한다.",
+      "prompt_text": "이미지 1의 보이는 면, 지평선, 소실선, 프레이밍과 종횡비를 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-local",
+      "domain": "local",
+      "scope": "표시된 합성 경계",
+      "attribute": "경계 헤일로 접지",
+      "decision": "enhance",
+      "confirmed_text": "표시된 합성 경계만 정리한다.",
+      "prompt_text": "표시된 합성 경계의 잘린 흔적과 헤일로를 정리하고 지면 접촉 음영을 자연스럽게 연결하며 표시선은 결과에 남기지 않는다.",
+      "status": "confirmed"
+    }
+  ],
+  "unresolved": [],
+  "remaining_slots": [],
+  "visual_checks": [
+    "콘티의 건물 외곽선과 동 배치가 그대로인지 본다.",
+    "표시 구역 밖 창 배열과 입면 요소가 바뀌지 않았는지 본다.",
+    "표시선이 사라지고 지정한 합성 경계와 접지만 정리됐는지 본다."
+  ],
+  "prompts": {
+    "chatgpt-image": {
+      "condition_ids": ["c-form", "c-openings", "c-facade", "c-view", "c-local"],
+      "image_ids": ["img-storyboard-marking"],
+      "body": "이미지 1을 편집 베이스와 배치 콘티로 사용하고 표시선은 수정 구역 지시로만 사용한다. 이미지 1 건물의 매스, 배치, 층수, 높이와 지붕선을 유지한다. 표시 구역 밖 개구부와 창호의 위치, 크기, 개수, 프레임과 분할을 유지한다. 표시 구역 밖 발코니, 루버와 기둥의 형상 및 배치를 유지한다. 이미지 1의 보이는 면, 지평선, 소실선, 프레이밍과 종횡비를 유지한다. 표시된 합성 경계의 잘린 흔적과 헤일로를 정리하고 지면 접촉 음영을 자연스럽게 연결하며 표시선은 결과에 남기지 않는다."
+    }
+  }
+}

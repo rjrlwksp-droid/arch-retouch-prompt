@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "stage": "ready",
+  "targets": [
+    "chatgpt-image"
+  ],
+  "images": [
+    {
+      "id": "base",
+      "role": "original",
+      "confirmed_text": "이미지 1은 이번 국소 수정의 바탕으로 사용자가 지정한 직전 편집본이다.",
+      "prompt_text": "이미지 1에서 화면 오른쪽 흰 건물의 외벽에 길게 늘어진 과한 물때만 줄인다."
+    }
+  ],
+  "conditions": [
+    {
+      "id": "form",
+      "domain": "form",
+      "scope": "건물 전체",
+      "attribute": "형상",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "현재 모델 유지.",
+      "prompt_text": "동 배치, 매스, 높이, 층수, 옥탑과 지붕선은 그대로 둔다."
+    },
+    {
+      "id": "win",
+      "domain": "openings",
+      "scope": "건물 전체",
+      "attribute": "창호",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "창과 반사 유지.",
+      "prompt_text": "모든 창의 위치·수량·크기·프레임·분할과 유리 반사를 유지한다."
+    },
+    {
+      "id": "fac",
+      "domain": "facade",
+      "scope": "모든 입면",
+      "attribute": "부재·모듈",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "기존 입면 요소와 줄눈 유지.",
+      "prompt_text": "기둥·루버·발코니와 패널 모듈, 줄눈의 위치와 굵기를 유지한다."
+    },
+    {
+      "id": "view",
+      "domain": "viewpoint",
+      "scope": "전체 화면",
+      "attribute": "구도",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "카메라와 화면비 유지.",
+      "prompt_text": "원본에서 보이는 면과 소실선, 지평선, 프레이밍, 투영과 종횡비를 고정한다."
+    },
+    {
+      "id": "wall",
+      "domain": "material",
+      "scope": "오른쪽 흰 건물의 수직 외벽",
+      "attribute": "오염 강도",
+      "decision": "change",
+      "status": "confirmed",
+      "confirmed_text": "폐허처럼 느껴지는 줄얼룩만 약화한다.",
+      "prompt_text": "흰 벽 중앙의 검은 세로 줄과 넓게 번진 때를 걷어 낸다. 기존 턱 바로 밑의 흐린 흔적은 짧게 남기고, 벽의 고유한 색차와 실제 부재가 만든 그늘을 살린다."
+    },
+    {
+      "id": "protected",
+      "domain": "local",
+      "scope": "수정한 흰 벽 이외 전 구역",
+      "attribute": "표면과 빛",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "옥상과 다른 부분은 그대로 둔다.",
+      "prompt_text": "벽 경계 안에서만 기존 명암에 자연스럽게 이어지도록 다듬는다. 옥상 바닥의 사용감과 설비 아래 그늘, 다른 동, 식재, 배경, 전체 노출과 광원은 건드리지 않는다."
+    }
+  ],
+  "unresolved": [],
+  "remaining_slots": [],
+  "prompts": {
+    "chatgpt-image": {
+      "condition_ids": [
+        "form",
+        "win",
+        "fac",
+        "view",
+        "wall",
+        "protected"
+      ],
+      "image_ids": [
+        "base"
+      ],
+      "body": "이미지 1에서 화면 오른쪽 흰 건물의 외벽에 길게 늘어진 과한 물때만 줄인다.\n\n동 배치, 매스, 높이, 층수, 옥탑과 지붕선은 그대로 둔다. 모든 창의 위치·수량·크기·프레임·분할과 유리 반사를 유지한다. 기둥·루버·발코니와 패널 모듈, 줄눈의 위치와 굵기를 유지한다. 원본에서 보이는 면과 소실선, 지평선, 프레이밍, 투영과 종횡비를 고정한다.\n\n흰 벽 중앙의 검은 세로 줄과 넓게 번진 때를 걷어 낸다. 기존 턱 바로 밑의 흐린 흔적은 짧게 남기고, 벽의 고유한 색차와 실제 부재가 만든 그늘을 살린다.\n\n벽 경계 안에서만 기존 명암에 자연스럽게 이어지도록 다듬는다. 옥상 바닥의 사용감과 설비 아래 그늘, 다른 동, 식재, 배경, 전체 노출과 광원은 건드리지 않는다."
+    }
+  },
+  "visual_checks": [
+    "오른쪽 흰 벽의 창줄과 지붕 모서리가 원본에 맞는가?",
+    "흰 벽 중앙의 긴 물자국이 약해져도 원래 줄눈과 그늘은 살아 있는가?",
+    "인접 옥상과 유리의 반사, 설비 받침 아래 그늘이 함께 지워지지 않았는가?"
+  ],
+  "realism": [
+    {
+      "cue": "clean",
+      "scale": "surface",
+      "condition": "wall",
+      "protect": "protected",
+      "anchor": "흰 벽 중앙",
+      "reference": "기존 턱 바로 밑"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "stage": "ready",
+  "targets": ["chatgpt-image"],
+  "images": [
+    {
+      "id": "img-original",
+      "role": "original",
+      "confirmed_text": "이미지 1은 원본이다.",
+      "prompt_text": "이미지 1을 원본으로 사용한다."
+    }
+  ],
+  "conditions": [
+    {
+      "id": "c-form",
+      "domain": "form",
+      "scope": "건물 전체",
+      "attribute": "형태",
+      "decision": "preserve",
+      "confirmed_text": "형태를 유지한다.",
+      "prompt_text": "건물 형태를 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-facade",
+      "domain": "facade",
+      "scope": "입면 전체",
+      "attribute": "입면 요소",
+      "decision": "preserve",
+      "confirmed_text": "입면 요소를 유지한다.",
+      "prompt_text": "입면 요소를 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-view",
+      "domain": "viewpoint",
+      "scope": "카메라",
+      "attribute": "시점",
+      "decision": "preserve",
+      "confirmed_text": "시점을 유지한다.",
+      "prompt_text": "시점을 유지한다.",
+      "status": "confirmed"
+    }
+  ],
+  "unresolved": [],
+  "remaining_slots": [],
+  "prompts": {
+    "chatgpt-image": {
+      "condition_ids": ["c-form", "c-facade", "c-view"],
+      "image_ids": ["img-original"],
+      "body": "이미지 1을 원본으로 사용한다. 건물 형태를 유지한다. 입면 요소를 유지한다. 시점을 유지한다."
+    }
+  }
+}

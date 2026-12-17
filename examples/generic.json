@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "stage": "ready",
+  "targets": [
+    "generic"
+  ],
+  "images": [
+    {
+      "id": "base",
+      "role": "original",
+      "confirmed_text": "이미지 1의 신축 로비에서 설계와 재료를 유지하고 계단 아래의 막힌 명암만 부드럽게 정리한다.",
+      "prompt_text": "이미지 1의 신축 로비에서 설계와 재료를 유지하고 계단 아래의 막힌 명암만 부드럽게 정리한다."
+    }
+  ],
+  "conditions": [
+    {
+      "id": "form",
+      "domain": "form",
+      "scope": "실내",
+      "attribute": "구조",
+      "decision": "preserve",
+      "confirmed_text": "벽·바닥·천장의 경계와 단차, 기둥과 가구의 형태 및 배치를 고정한다.",
+      "status": "confirmed",
+      "prompt_text": "벽·바닥·천장의 경계와 단차, 기둥과 가구의 형태 및 배치를 고정한다."
+    },
+    {
+      "id": "win",
+      "domain": "openings",
+      "scope": "개구부",
+      "attribute": "창호",
+      "decision": "preserve",
+      "confirmed_text": "모든 문과 창의 위치와 크기, 수량, 프레임 분할을 유지한다.",
+      "status": "confirmed",
+      "prompt_text": "모든 문과 창의 위치와 크기, 수량, 프레임 분할을 유지한다."
+    },
+    {
+      "id": "fac",
+      "domain": "facade",
+      "scope": "벽과 천장",
+      "attribute": "마감 구획",
+      "decision": "preserve",
+      "confirmed_text": "기존 패널 경계와 줄눈, 루버, 등기구의 위치와 형태를 지킨다.",
+      "status": "confirmed",
+      "prompt_text": "기존 패널 경계와 줄눈, 루버, 등기구의 위치와 형태를 지킨다."
+    },
+    {
+      "id": "view",
+      "domain": "viewpoint",
+      "scope": "장면",
+      "attribute": "시점",
+      "decision": "preserve",
+      "confirmed_text": "같은 시점과 화각, 수직선과 소실점, 크롭과 화면비를 유지한다.",
+      "status": "confirmed",
+      "prompt_text": "같은 시점과 화각, 수직선과 소실점, 크롭과 화면비를 유지한다."
+    },
+    {
+      "id": "bounce",
+      "domain": "lighting",
+      "scope": "계단 하부",
+      "attribute": "간접광",
+      "decision": "enhance",
+      "confirmed_text": "왼쪽 통창에서 빛을 받는 밝은 목재 바닥을 기준으로 계단 하부 흰 벽의 아래쪽에만 약한 온기를 반사광으로 되돌린다. 벽 안쪽으로 갈수록 그 빛이 줄어들고 디딤판 바로 밑은 더 어둡게 남긴다.",
+      "status": "confirmed",
+      "prompt_text": "왼쪽 통창에서 빛을 받는 밝은 목재 바닥을 기준으로 계단 하부 흰 벽의 아래쪽에만 약한 온기를 반사광으로 되돌린다. 벽 안쪽으로 갈수록 그 빛이 줄어들고 디딤판 바로 밑은 더 어둡게 남긴다."
+    },
+    {
+      "id": "protected",
+      "domain": "local",
+      "scope": "로비 전체",
+      "attribute": "고유색과 노출",
+      "decision": "preserve",
+      "confirmed_text": "흰 벽의 도장색과 바닥 결, 창밖 밝기와 기존 조명을 유지한다. 새 조명과 얼룩을 추가하지 않는다.",
+      "status": "confirmed",
+      "prompt_text": "흰 벽의 도장색과 바닥 결, 창밖 밝기와 기존 조명을 유지한다. 새 조명과 얼룩을 추가하지 않는다."
+    }
+  ],
+  "unresolved": [],
+  "remaining_slots": [],
+  "prompts": {
+    "generic": {
+      "condition_ids": [
+        "form",
+        "win",
+        "fac",
+        "view",
+        "bounce",
+        "protected"
+      ],
+      "image_ids": [
+        "base"
+      ],
+      "body": "이미지 1의 신축 로비에서 설계와 재료를 유지하고 계단 아래의 막힌 명암만 부드럽게 정리한다.\n\n벽·바닥·천장의 경계와 단차, 기둥과 가구의 형태 및 배치를 고정한다. 모든 문과 창의 위치와 크기, 수량, 프레임 분할을 유지한다. 기존 패널 경계와 줄눈, 루버, 등기구의 위치와 형태를 지킨다. 같은 시점과 화각, 수직선과 소실점, 크롭과 화면비를 유지한다.\n\n왼쪽 통창에서 빛을 받는 밝은 목재 바닥을 기준으로 계단 하부 흰 벽의 아래쪽에만 약한 온기를 반사광으로 되돌린다. 벽 안쪽으로 갈수록 그 빛이 줄어들고 디딤판 바로 밑은 더 어둡게 남긴다. 흰 벽의 도장색과 바닥 결, 창밖 밝기와 기존 조명을 유지한다. 새 조명과 얼룩을 추가하지 않는다."
+    }
+  },
+  "visual_checks": [
+    "통창의 프레임과 첫 단의 접점이 원본과 같은가?",
+    "계단 하부 흰 벽에서 바닥 가까운 부분과 깊은 틈의 밝기 차이가 보이는가?",
+    "창밖 노출과 반사광이 닿지 않는 흰 벽의 도장색을 보존했는가?"
+  ],
+  "realism": [
+    {
+      "cue": "indirect",
+      "scale": "module",
+      "condition": "bounce",
+      "protect": "protected",
+      "anchor": "계단 하부 흰 벽",
+      "reference": "밝은 목재 바닥"
+    }
+  ]
+}

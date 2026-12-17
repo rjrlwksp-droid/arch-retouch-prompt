@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "stage": "ready",
+  "targets": [
+    "chatgpt-image",
+    "antigravity-nanobanana"
+  ],
+  "images": [
+    {
+      "id": "img-original",
+      "role": "original",
+      "confirmed_text": "이미지 1은 건물 형태와 구도의 기준이다.",
+      "prompt_text": "이미지 1을 건물 형태와 구도의 기준으로 사용한다."
+    },
+    {
+      "id": "img-stone",
+      "role": "material",
+      "confirmed_text": "이미지 2에서는 밝은 웜그레이 석재의 색과 표면만 참고한다.",
+      "prompt_text": "이미지 2에서는 밝은 웜그레이 석재의 색과 무광 연마 표면만 참고한다."
+    }
+  ],
+  "conditions": [
+    {
+      "id": "c-form",
+      "domain": "form",
+      "scope": "건물 전체",
+      "attribute": "매스 배치 층수 높이 지붕선",
+      "decision": "preserve",
+      "confirmed_text": "매스, 동 배치, 층수, 높이와 지붕선을 유지한다.",
+      "prompt_text": "건물의 매스, 동 배치, 층수, 높이와 지붕선을 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-openings",
+      "domain": "openings",
+      "scope": "건물 전체 개구부",
+      "attribute": "위치 크기 개수 프레임 분할",
+      "decision": "preserve",
+      "confirmed_text": "개구부와 창호의 위치, 크기, 개수, 프레임과 분할을 유지한다.",
+      "prompt_text": "개구부와 창호의 위치, 크기, 개수, 프레임과 분할을 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-facade",
+      "domain": "facade",
+      "scope": "건물 전체 입면",
+      "attribute": "발코니 루버 기둥",
+      "decision": "preserve",
+      "confirmed_text": "발코니, 루버와 기둥의 형상 및 배치를 유지한다.",
+      "prompt_text": "발코니, 루버와 기둥의 형상 및 배치를 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-view",
+      "domain": "viewpoint",
+      "scope": "이미지 1 카메라",
+      "attribute": "보이는 면 지평선 소실선 프레이밍 종횡비",
+      "decision": "preserve",
+      "confirmed_text": "원본의 보이는 면, 지평선, 소실선, 프레이밍과 종횡비를 유지한다.",
+      "prompt_text": "원본의 보이는 면, 지평선, 소실선, 프레이밍과 종횡비를 유지한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-material",
+      "domain": "material",
+      "scope": "불투명 외벽",
+      "attribute": "석재 색 표면 줄눈",
+      "decision": "change",
+      "confirmed_text": "불투명 외벽을 이미지 2의 웜그레이 석재로 바꾼다.",
+      "prompt_text": "불투명 외벽에는 이미지 2의 밝은 웜그레이 석재를 적용하고, 기존 입면 분할에 맞춘 줄눈과 넓고 약한 하이라이트가 있는 무광 연마 표면을 표현한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-light",
+      "domain": "lighting",
+      "scope": "장면 전체",
+      "attribute": "주광 그림자 반사 노출",
+      "decision": "enhance",
+      "confirmed_text": "원본 주광 방향을 유지하며 그림자와 반사를 자연스럽게 연결한다.",
+      "prompt_text": "원본의 주광 방향을 유지하고 하늘, 투영 그림자와 유리 반사가 같은 날씨를 설명하게 하며 밝은 외벽의 면과 줄눈이 읽히는 노출로 표현한다.",
+      "status": "confirmed"
+    },
+    {
+      "id": "c-contact",
+      "domain": "contact",
+      "scope": "기단과 지면",
+      "attribute": "접촉 음영 반사광",
+      "decision": "enhance",
+      "confirmed_text": "기단과 지면의 접촉 및 처마 아래 반사광을 보완한다.",
+      "prompt_text": "기단과 지면의 접촉 음영 및 처마 아래의 부드러운 반사광을 형상 변경 없이 자연스럽게 연결한다.",
+      "status": "confirmed"
+    }
+  ],
+  "unresolved": [],
+  "remaining_slots": [],
+  "visual_checks": [
+    "원본과 결과의 건물 외곽선, 층수와 지붕선이 같은지 본다.",
+    "창호 위치, 개수, 프레임과 분할이 바뀌지 않았는지 본다.",
+    "외벽 석재만 바뀌고 이미지 2의 건물 형태는 섞이지 않았는지 본다."
+  ],
+  "prompts": {
+    "chatgpt-image": {
+      "condition_ids": ["c-form", "c-openings", "c-facade", "c-view", "c-material", "c-light", "c-contact"],
+      "image_ids": ["img-original", "img-stone"],
+      "body": "첨부 이미지를 바탕으로 재료 검토용 건축 외관 이미지를 만든다. 이미지 1을 건물 형태와 구도의 기준으로 사용한다. 이미지 2에서는 밝은 웜그레이 석재의 색과 무광 연마 표면만 참고한다. 건물의 매스, 동 배치, 층수, 높이와 지붕선을 유지한다. 개구부와 창호의 위치, 크기, 개수, 프레임과 분할을 유지한다. 발코니, 루버와 기둥의 형상 및 배치를 유지한다. 원본의 보이는 면, 지평선, 소실선, 프레이밍과 종횡비를 유지한다. 불투명 외벽에는 이미지 2의 밝은 웜그레이 석재를 적용하고, 기존 입면 분할에 맞춘 줄눈과 넓고 약한 하이라이트가 있는 무광 연마 표면을 표현한다. 원본의 주광 방향을 유지하고 하늘, 투영 그림자와 유리 반사가 같은 날씨를 설명하게 하며 밝은 외벽의 면과 줄눈이 읽히는 노출로 표현한다. 기단과 지면의 접촉 음영 및 처마 아래의 부드러운 반사광을 형상 변경 없이 자연스럽게 연결한다. 참고 이미지의 건물 형태는 가져오지 않고 지정한 석재 특징만 적용한다."
+    },
+    "antigravity-nanobanana": {
+      "condition_ids": ["c-form", "c-openings", "c-facade", "c-view", "c-material", "c-light", "c-contact"],
+      "image_ids": ["img-original", "img-stone"],
+      "body": "첨부 이미지를 바탕으로 재료 검토용 건축 외관 이미지를 만든다. 이미지 1을 건물 형태와 구도의 기준으로 사용한다. 이미지 2에서는 밝은 웜그레이 석재의 색과 무광 연마 표면만 참고한다. 건물의 매스, 동 배치, 층수, 높이와 지붕선을 유지한다. 개구부와 창호의 위치, 크기, 개수, 프레임과 분할을 유지한다. 발코니, 루버와 기둥의 형상 및 배치를 유지한다. 원본의 보이는 면, 지평선, 소실선, 프레이밍과 종횡비를 유지한다. 불투명 외벽에는 이미지 2의 밝은 웜그레이 석재를 적용하고, 기존 입면 분할에 맞춘 줄눈과 넓고 약한 하이라이트가 있는 무광 연마 표면을 표현한다. 원본의 주광 방향을 유지하고 하늘, 투영 그림자와 유리 반사가 같은 날씨를 설명하게 하며 밝은 외벽의 면과 줄눈이 읽히는 노출로 표현한다. 기단과 지면의 접촉 음영 및 처마 아래의 부드러운 반사광을 형상 변경 없이 자연스럽게 연결한다. 참고 이미지의 건물 형태는 가져오지 않고 지정한 석재 특징만 적용한다."
+    }
+  }
+}

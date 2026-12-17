@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "stage": "ready",
+  "targets": [
+    "chatgpt-image",
+    "antigravity-nanobanana"
+  ],
+  "images": [
+    {
+      "id": "base",
+      "role": "original",
+      "confirmed_text": "도시모형의 원경 한 장. 설계와 구도는 유지하고 모형 느낌만 줄인다.",
+      "prompt_text": "이미지 1의 조감도를 원본으로 사용한다. 멀리서도 중앙 건물군의 깊이와 동별 차이가 읽히도록 빛과 재질 표현만 다듬는다."
+    }
+  ],
+  "conditions": [
+    {
+      "id": "massing",
+      "domain": "form",
+      "scope": "전체 장면",
+      "attribute": "건물과 지형",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "설계와 배치를 바꾸지 않는다.",
+      "prompt_text": "모든 동의 위치·높이·층수·지붕선과 기존 옥탑, 지형선, 도로 경계 및 가림 순서를 유지한다."
+    },
+    {
+      "id": "windows",
+      "domain": "openings",
+      "scope": "모든 동",
+      "attribute": "창과 분할",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "창은 그대로 둔다.",
+      "prompt_text": "창의 위치·크기·수량·프레임·분할을 유지하고 원경에 창줄을 새로 그리지 않는다."
+    },
+    {
+      "id": "details",
+      "domain": "facade",
+      "scope": "모든 동",
+      "attribute": "입면 요소와 고유 색",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "외관의 개성을 유지한다.",
+      "prompt_text": "발코니·루버·기둥·층간 띠의 형태를 지키고 중앙의 구릿빛 수평 띠와 오른쪽 청록색 두 동의 재료색을 구분한다."
+    },
+    {
+      "id": "camera",
+      "domain": "viewpoint",
+      "scope": "화면 전체",
+      "attribute": "카메라",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "같은 구도와 화면비를 쓴다.",
+      "prompt_text": "보이는 면과 소실선, 지평선, 카메라 위치와 화각, 프레이밍과 화면비를 고정한다."
+    },
+    {
+      "id": "sun",
+      "domain": "lighting",
+      "scope": "건물군",
+      "attribute": "면의 명암",
+      "decision": "enhance",
+      "status": "confirmed",
+      "confirmed_text": "원래 빛을 살려 입체감을 준다.",
+      "prompt_text": "원래 일사 방향으로 기존 옥상 단차의 상면과 측면을 구분하고, 유리에 같은 하늘과 인접 동이 면 방향에 맞게 비치게 한다."
+    },
+    {
+      "id": "base",
+      "domain": "contact",
+      "scope": "보이는 지면 접점",
+      "attribute": "접촉 음영",
+      "decision": "enhance",
+      "status": "confirmed",
+      "confirmed_text": "주변과 연결감을 높인다.",
+      "prompt_text": "기단과 보도, 수목과 지면이 닿는 곳에 짧은 접촉 그림자를 유지한다."
+    },
+    {
+      "id": "distance",
+      "domain": "environment",
+      "scope": "기존 수관과 배경",
+      "attribute": "깊이 표현",
+      "decision": "enhance",
+      "status": "confirmed",
+      "confirmed_text": "수목의 반복감을 줄이고 먼 배경을 자연스럽게 한다.",
+      "prompt_text": "기존 수목의 위치와 수량을 유지하며 가까운 수관의 빈틈과 겹침을 살린다. 먼 숲과 배경 동의 대비만 부드럽게 낮추고, 중앙 동을 안개로 덮지 않는다."
+    },
+    {
+      "id": "limits",
+      "domain": "output",
+      "scope": "이미지 전체",
+      "attribute": "화면 구성과 관리 상태",
+      "decision": "preserve",
+      "status": "confirmed",
+      "confirmed_text": "관리되는 도심. 인물, 차량이나 새 시설을 추가하지 않는다.",
+      "prompt_text": "깨끗하게 관리되는 도심의 인상을 유지한다. 새 설비·간판·사람·차량을 추가하지 않는다."
+    }
+  ],
+  "unresolved": [],
+  "remaining_slots": [],
+  "prompts": {
+    "chatgpt-image": {
+      "condition_ids": [
+        "massing",
+        "windows",
+        "details",
+        "camera",
+        "sun",
+        "base",
+        "distance",
+        "limits"
+      ],
+      "image_ids": [
+        "base"
+      ],
+      "body": "이미지 1의 조감도를 원본으로 사용한다. 멀리서도 중앙 건물군의 깊이와 동별 차이가 읽히도록 빛과 재질 표현만 다듬는다.\n\n모든 동의 위치·높이·층수·지붕선과 기존 옥탑, 지형선, 도로 경계 및 가림 순서를 유지한다. 창의 위치·크기·수량·프레임·분할을 유지하고 원경에 창줄을 새로 그리지 않는다. 발코니·루버·기둥·층간 띠의 형태를 지키고 중앙의 구릿빛 수평 띠와 오른쪽 청록색 두 동의 재료색을 구분한다. 보이는 면과 소실선, 지평선, 카메라 위치와 화각, 프레이밍과 화면비를 고정한다.\n\n원래 일사 방향으로 기존 옥상 단차의 상면과 측면을 구분하고, 유리에 같은 하늘과 인접 동이 면 방향에 맞게 비치게 한다. 기단과 보도, 수목과 지면이 닿는 곳에 짧은 접촉 그림자를 유지한다. 기존 수목의 위치와 수량을 유지하며 가까운 수관의 빈틈과 겹침을 살린다. 먼 숲과 배경 동의 대비만 부드럽게 낮추고, 중앙 동을 안개로 덮지 않는다.\n\n깨끗하게 관리되는 도심의 인상을 유지한다. 새 설비·간판·사람·차량을 추가하지 않는다."
+    },
+    "antigravity-nanobanana": {
+      "condition_ids": [
+        "massing",
+        "windows",
+        "details",
+        "camera",
+        "sun",
+        "base",
+        "distance",
+        "limits"
+      ],
+      "image_ids": [
+        "base"
+      ],
+      "body": "이미지 1의 조감도를 원본으로 사용한다. 멀리서도 중앙 건물군의 깊이와 동별 차이가 읽히도록 빛과 재질 표현만 다듬는다.\n\n모든 동의 위치·높이·층수·지붕선과 기존 옥탑, 지형선, 도로 경계 및 가림 순서를 유지한다. 창의 위치·크기·수량·프레임·분할을 유지하고 원경에 창줄을 새로 그리지 않는다. 발코니·루버·기둥·층간 띠의 형태를 지키고 중앙의 구릿빛 수평 띠와 오른쪽 청록색 두 동의 재료색을 구분한다. 보이는 면과 소실선, 지평선, 카메라 위치와 화각, 프레이밍과 화면비를 고정한다.\n\n원래 일사 방향으로 기존 옥상 단차의 상면과 측면을 구분하고, 유리에 같은 하늘과 인접 동이 면 방향에 맞게 비치게 한다. 기단과 보도, 수목과 지면이 닿는 곳에 짧은 접촉 그림자를 유지한다. 기존 수목의 위치와 수량을 유지하며 가까운 수관의 빈틈과 겹침을 살린다. 먼 숲과 배경 동의 대비만 부드럽게 낮추고, 중앙 동을 안개로 덮지 않는다.\n\n깨끗하게 관리되는 도심의 인상을 유지한다. 새 설비·간판·사람·차량을 추가하지 않는다."
+    }
+  },
+  "visual_checks": [
+    "중앙의 지붕 끝선과 청록색 두 동 사이의 틈이 원본과 맞는가?",
+    "전체 크기에서 전경 수관과 먼 숲의 대비가 구분되는가?",
+    "인접 동의 창 배열과 전경 도로 경계가 그대로인가?"
+  ],
+  "realism": [
+    {
+      "cue": "form_light",
+      "scale": "module",
+      "condition": "sun",
+      "protect": "massing",
+      "anchor": "옥상 단차",
+      "reference": "일사 방향"
+    },
+    {
+      "cue": "contact",
+      "scale": "module",
+      "condition": "base",
+      "protect": "massing",
+      "anchor": "기단",
+      "reference": "보도"
+    },
+    {
+      "cue": "depth",
+      "scale": "scene",
+      "condition": "distance",
+      "protect": "limits",
+      "anchor": "먼 숲",
+      "reference": "중앙 동"
+    }
+  ]
+}
