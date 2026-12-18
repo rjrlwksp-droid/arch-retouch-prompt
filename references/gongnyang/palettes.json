@@ -1,0 +1,95 @@
+{
+  "palettes": [
+    {
+      "code": "L1",
+      "name": "아이보리 편집",
+      "colors": [
+        "#F5F1E8",
+        "#1C1A17",
+        "#8C7B6B"
+      ]
+    },
+    {
+      "code": "L2",
+      "name": "영화적 명암",
+      "colors": [
+        "#0E1420",
+        "#D9A566",
+        "#4A6670"
+      ]
+    },
+    {
+      "code": "L3",
+      "name": "미니멀",
+      "colors": [
+        "#FAFAFA",
+        "#111111"
+      ]
+    },
+    {
+      "code": "L4",
+      "name": "전시 그래픽",
+      "colors": [
+        "#F2F2EF",
+        "#111111",
+        "#E63329"
+      ]
+    },
+    {
+      "code": "L5",
+      "name": "야간 정보도",
+      "colors": [
+        "#0B0D12",
+        "#5EEAD4",
+        "#8B93A7"
+      ]
+    },
+    {
+      "code": "L6",
+      "name": "복각 인쇄",
+      "colors": [
+        "#E8DCC4",
+        "#B33A2B",
+        "#274A78"
+      ]
+    },
+    {
+      "code": "L7",
+      "name": "파스텔",
+      "colors": [
+        "#FFF9F2",
+        "#FFD9C7",
+        "#CDE8DE",
+        "#D9D2F0"
+      ]
+    },
+    {
+      "code": "L8",
+      "name": "시상 패널",
+      "colors": [
+        "#101A2E",
+        "#1A2E1E",
+        "#C9A24B",
+        "#F3EEE2"
+      ]
+    },
+    {
+      "code": "L9",
+      "name": "독립 전시",
+      "colors": [
+        "#0B0D12",
+        "#E8C4A8",
+        "#FF48A0",
+        "#2A48C4",
+        "#E8DCC4"
+      ]
+    }
+  ],
+  "photo": {
+    "standard": "natural perspective, balanced compression, subject and setting in proportion",
+    "soft": "soft diffuse wraparound light, gentle gradient shadows",
+    "direct": "hard directional light, crisp sharp-edged shadows",
+    "lamp": "warm practical glow",
+    "warm": "warm filmic roll-off"
+  }
+}
