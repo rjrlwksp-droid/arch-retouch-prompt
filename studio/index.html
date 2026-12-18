@@ -24,6 +24,7 @@
           ><span>아키리터치</span><small>STUDIO</small>
         </div>
         <nav>
+          <a class="labLink" href="/lab/" target="_blank" rel="noopener">시안·인쇄</a>
           <span id="network"><i></i>로컬 문안 작성</span
           ><button class="quiet" id="probe">연결 확인</button
           ><button class="quiet" id="help">사용법</button
@@ -214,7 +215,18 @@
               ><button class="quiet" id="saveText" disabled>문안 TXT</button
               ><button class="quiet" id="manifest" hidden>편집 검수 JSON</button>
             </div>
-            <button id="create" class="primary" disabled>이미지 생성 검토 <b>↗</b></button>
+            <label id="proofOptions"
+              >한 컷의 시안 구성
+              <select id="drafts">
+                <option value="1">한 장 전체로 생성</option>
+                <option value="2">시안표 한 장에 2안</option>
+                <option value="4">시안표 한 장에 4안</option>
+                <option value="6">시안표 한 장에 6안</option>
+                <option value="9">시안표 한 장에 9안</option>
+              </select>
+            </label>
+            <p id="sheetNote" hidden></p>
+            <button id="create" class="primary" disabled>이미지 생성 검토</button>
             <p id="privacy">
               문안 작성은 로컬에서 처리해요. 이미지 생성 시에만 문안과 선택한 첨부를 Codex로 전송하며
               계정 사용량이 소모될 수 있어요.
@@ -242,9 +254,10 @@
         </div>
         <p id="reviewNote"></p>
         <ol id="resultChecks"></ol>
+        <button id="toLab" class="primary">선택한 결과로 시안·인쇄 열기</button>
       </section>
       <footer>
-        <span>ARCH RETOUCH / 2.0</span
+        <span>ARCH RETOUCH / 2.1</span
         ><span>프롬프트 검수 후에도 실제 형상과 비율은 눈으로 대조하세요.</span>
       </footer>
     </main>

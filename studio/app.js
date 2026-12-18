@@ -4,6 +4,7 @@ const all = (css) => Array.from(document.querySelectorAll(css));
 const show = (id, value) => ($(id).hidden = !value);
 const say = (id, value) => ($(id).textContent = value);
 const action = (id, handler) => $(id).addEventListener("click", handler);
+const detailInput = new URLSearchParams(location.search).get("detail") === "1" && window.opener;
 let token = location.hash.slice(1) || sessionStorage.getItem("arch-key") || "";
 history.replaceState(null, "", "/");
 sessionStorage.setItem("arch-key", token);
@@ -217,10 +218,14 @@ function clearPlan() {
   say("body", "");
   list("checks", []);
   ["copy", "saveText", "save", "create"].forEach((id) => ($(id).disabled = true));
-  say("create", "이미지 생성 검토  ↗");
+  say("create", "이미지 생성 검토");
 }
 function changed() {
   clearTimeout(timer);
+  const simple = state().shots.length === 1 && !(mode === "new" && $("variants").value);
+  if (!simple) $("drafts").value = "1";
+  show("proofOptions", simple);
+  show("sheetNote", false);
   const epoch = ++seq,
     r = shot();
   clearPlan();
@@ -311,7 +316,7 @@ function toBrief() {
   if (unique.size) brief.source_sha256 = hashes;
   if ([...unique.values()].reduce((n, x) => n + x.file.size, 0) > 50 * 1024 * 1024)
     throw Error("전체 첨부 크기를 50 MiB 이내로 줄여 주세요.");
-  return { brief, hashes, files: unique };
+  return { brief, hashes, files: unique, drafts: Number($("drafts").value) };
 }
 async function refresh(epoch) {
   try {
@@ -329,14 +334,30 @@ async function refresh(epoch) {
       }
     }
     const input = toBrief();
-    const data = await api("preview", { brief: input.brief, hashes: input.hashes });
+    const data = await api("preview", {
+      brief: input.brief,
+      hashes: input.hashes,
+      drafts: input.drafts,
+    });
     if (epoch !== seq) return;
     preview = { ...input, ...data };
     present(state().index);
     for (const id of ["copy", "save", "saveText"]) $(id).disabled = false;
     show("manifest", Boolean(data.manifest));
     $("create").disabled = !data.ticket;
-    say("create", data.plan.shots.length + "컷 이미지 생성 검토   ↗");
+    say(
+      "create",
+      data.sheet ? "시안표 한 장 생성 검토" : data.plan.shots.length + "컷 이미지 생성 검토",
+    );
+    show("sheetNote", Boolean(data.sheet));
+    if (data.sheet)
+      say(
+        "sheetNote",
+        data.sheet.cols +
+          "열 × " +
+          data.sheet.rows +
+          "행 · 한 이미지에 여러 안을 담아 한 칸의 해상도는 작아집니다. 결과의 경계를 확인한 뒤 시안표 분리로 나누세요.",
+      );
     if (data.missing.length) notice("파일 확인 필요 · " + data.missing.join(", "));
   } catch (e) {
     if (epoch === seq) {
@@ -670,6 +691,7 @@ function save(filename, value, kind = "application/json") {
 function setBusy(enabled) {
   busy = enabled;
   document.querySelector(".left").inert = enabled;
+  $("drafts").disabled = enabled;
   $("modes").inert = enabled;
   $("create").disabled = enabled || !preview?.ticket;
   $("close").disabled = enabled;
@@ -682,7 +704,9 @@ async function create() {
     .map((s) => s.name + " · " + (s.images.map((f) => f.file).join(", ") || "문안만"))
     .join("\n");
   const confirm = await dialog(
-    "이미지 " + snapshot.plan.shots.length + "컷 생성",
+    snapshot.sheet
+      ? "시안표 한 장 · " + snapshot.sheet.count + "안 생성"
+      : "이미지 " + snapshot.plan.shots.length + "컷 생성",
     list +
       "\n\n검토한 문안과 위 첨부를 현재 Codex의 ChatGPT 계정으로 전송합니다. 사용량이 소모될 수 있어요. 한 컷씩 실행하며 오류가 나면 다음 컷도 멈춥니다.\n\n저장 위치는 사용자 폴더의 ArchRetouch입니다.",
     "생성 시작",
@@ -696,11 +720,18 @@ async function create() {
   try {
     const files = Object.create(null);
     for (const [name, item] of snapshot.files) files[name] = await base64(item.file);
-    const data = await api("create", { brief: snapshot.brief, files, ticket, confirm: true });
+    const data = await api("create", {
+      brief: snapshot.brief,
+      files,
+      ticket,
+      drafts: snapshot.drafts,
+      confirm: true,
+    });
     resultSet = {
       ...data,
       mode: snapshot.plan.mode,
       originals: snapshot.plan.shots.map((s) => {
+        if (snapshot.sheet) return null;
         const base = s.images.find((x) => x.role === "original");
         return base ? snapshot.files.get(base.file).url : null;
       }),
@@ -751,8 +782,74 @@ async function showResult() {
           : "결과의 형상과 재료를 직접 확인하세요."),
   );
   list("resultChecks", meta.checks);
+  say("toLab", resultSet.sheet ? "시안표 분리 및 인쇄" : "선택한 결과로 시안·인쇄 열기");
+  if (resultSet.sheet)
+    say(
+      "reviewNote",
+      meta.size.join(" × ") +
+        " px · " +
+        resultSet.sheet.cols +
+        "열 × " +
+        resultSet.sheet.rows +
+        "행이 맞는지 먼저 확인하세요.",
+    );
+}
+function openLab() {
+  const meta = resultSet?.records[Number($("resultPick").value)];
+  if (!meta || busy) return;
+  const sheet = resultSet.sheet;
+  const win = window.open("/lab/?selected#retouch", "_blank");
+  if (!win) {
+    toast("새 창을 허용하거나 저장 폴더에서 이미지를 다시 여세요.");
+    return;
+  }
+  const receive = async (e) => {
+    if (e.origin !== location.origin || e.source !== win || e.data?.type !== "arch-ready") return;
+    removeEventListener("message", receive);
+    try {
+      const file = await api("result", { handle: meta.handle }, true);
+      win.postMessage({ type: "arch-image", file, sheet }, location.origin);
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+  addEventListener("message", receive);
+  setTimeout(() => removeEventListener("message", receive), 30000);
+}
+function acceptMaster() {
+  if (!detailInput) return;
+  const receive = async (e) => {
+    if (
+      e.source !== detailInput ||
+      e.origin !== location.origin ||
+      e.data?.type !== "detail-source" ||
+      !(e.data.file instanceof File)
+    )
+      return;
+    removeEventListener("message", receive);
+    mode = "edit";
+    const v = shot();
+    Object.assign(v, {
+      scope: "화면에서 식별되는 건축물의 마감면 내부",
+      anchor: "같은 재료의 결 방향과 부재 크기",
+      request:
+        "현 구도와 빛을 유지하고 마감 재질의 결을 인쇄에서 자연스럽게 읽히는 정도로만 보강한다. 보이지 않는 글자와 부재를 만들지 않는다.",
+      protect: "문자, 간판, 외곽선, 기존 창틀, 마감면 이외의 영역",
+      cue: "finish",
+      scale: "surface",
+    });
+    draw();
+    await readFile(e.data.file, true);
+    if (v.base) toast("선택 컷을 열었어요. 수정 범위와 네 가지 보존 조건을 직접 확인하세요.");
+  };
+  addEventListener("message", receive);
+  detailInput.postMessage({ type: "detail-ready" }, location.origin);
+  setTimeout(() => removeEventListener("message", receive), 45000);
 }
 function start() {
+  acceptMaster();
+  action("toLab", openLab);
+  $("drafts").onchange = changed;
   choices($("scene"), { auto: "자동 판단", ...cat.shots });
   choices($("look"), { auto: "자동 판단", ...cat.looks });
   choices($("cue"), { "": "수정 속성 선택", ...cat.cues });

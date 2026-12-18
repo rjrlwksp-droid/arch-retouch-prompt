@@ -10,6 +10,8 @@ Arch Retouch Studio turns a short brief into a shot-specific prompt and three vi
 
 ## Run the studio
 
+For existing images, open **시안·인쇄**. Compare up to ten lightweight treatments, then apply the chosen settings to the source pixels and export a lossless sRGB PNG, TIFF or a PDF on a physical page. The browser computes tile rows and columns independently from the fitted image and processing limit. [Proof sheet and printing notes in Korean](references/tile-print.md) cover margins and the 100% crop. These operations run on the device. Requesting a new AI proof sheet is a separate, confirmed generation.
+
 Open [ArchRetouch.pyw](ArchRetouch.pyw) with Python 3.10+ on Windows, or run the first command below. Prompt drafting needs no third-party packages. The studio listens on the loopback interface only.
 
 ```sh

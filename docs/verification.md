@@ -14,6 +14,8 @@ python -X utf8 scripts/render.py briefs/library.json
 
 ## 재현할 수 있는 검사
 
+Node.js 22 이상에서 `node --test tests/test_print.mjs`를 실행하면 합성 패턴으로 용지 맞춤, 비정수 경계, 타일 누락 및 중복, 확대와 부분 교정의 픽셀 일치, PNG·TIFF·PDF 구조를 확인한다. Python 검사에는 시안표 장수와 실행 승인 연결, 승인 조건 유지, 한 번 실행한 요청의 재사용 거부가 포함된다.
+
 | 영역 | 확인하는 동작 |
 |---|---|
 | 기존 문안 | 기존 유효 예시, 잘못된 예시, 범용 본문 그대로 출력, 보호 문장 누락과 속성 충돌 검출 |

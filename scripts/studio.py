@@ -19,9 +19,11 @@ from pathlib import Path
 if __package__:
     from . import generate as g
     from . import render
+    from .drafts import compile_drafts
 else:
     import generate as g
     import render
+    from drafts import compile_drafts
 
 ASSETS = Path(__file__).resolve().parents[1] / "studio"
 PUBLIC = {
@@ -30,6 +32,11 @@ PUBLIC = {
     "/app.js": ("app.js", "text/javascript"),
     "/section.svg": ("section.svg", "image/svg+xml"),
 }
+PUBLIC["/lab/"] = ("lab/index.html", "text/html")
+for name in ("lab", "worker", "layout", "looks", "raster", "texture", "files", "process"):
+    PUBLIC[f"/lab/{name}.mjs"] = (f"lab/{name}.mjs", "text/javascript")
+PUBLIC["/lab/lab.css"] = ("lab/lab.css", "text/css")
+PUBLIC["/lab/srgb.icc"] = ("lab/srgb.icc", "application/vnd.iccprofile")
 CAP = 50 * 1024 * 1024
 
 
@@ -63,7 +70,8 @@ class Studio(ThreadingHTTPServer):
         with self.ledger:
             self.ticket = None
         data = payload.get("brief")
-        plan = g.compile_brief(data)
+        count = payload.get("drafts", 1)
+        plan, sheet = compile_drafts(data, count)
         hashes = payload.get("hashes", {})
         g.require(isinstance(hashes, dict), "첨부 목록을 확인하세요.")
         needed = attachment_names(plan)
@@ -78,9 +86,13 @@ class Studio(ThreadingHTTPServer):
         )
         key = secrets.token_hex(24) if ready else None
         with self.ledger:
-            self.ticket = (key, fingerprint(data, hashes), time.monotonic()) if ready else None
+            self.ticket = (key, fingerprint([data, count], hashes), time.monotonic()) if ready else None
         return dict(
-            plan=plan.preview(), ticket=key, missing=sorted(needed - set(hashes)), manifest=plan.manifest
+            plan=plan.preview(),
+            ticket=key,
+            missing=sorted(needed - set(hashes)),
+            manifest=plan.manifest,
+            sheet=sheet,
         )
 
     def generate(self, payload):
@@ -92,7 +104,8 @@ class Studio(ThreadingHTTPServer):
             self.ticket = None
         g.require(time.monotonic() - ticket[2] < 900, "확인 유효 시간이 지나 문안을 다시 확인해야 합니다.")
         data, files = payload.get("brief"), payload.get("files")
-        plan = g.compile_brief(data)
+        count = payload.get("drafts", 1)
+        plan, sheet = compile_drafts(data, count)
         g.require(
             isinstance(files, dict) and set(files) == attachment_names(plan), "검수한 첨부 목록과 다릅니다."
         )
@@ -105,11 +118,12 @@ class Studio(ThreadingHTTPServer):
             )
             return base64.b64decode(value, validate=True)
 
-        assets = render.preflight(plan, fetch)
+        # Attachment shape/locks apply to one approved view, independently of sheet margins.
+        assets = render.preflight(g.compile_brief(data) if sheet else plan, fetch)
         g.require(
             sum(len(item["blob"]) for item in assets.values()) <= CAP, "첨부 합계는 50 MiB까지 가능합니다."
         )
-        fingerprint_now = fingerprint(data, {k: val["sha256"] for k, val in assets.items()})
+        fingerprint_now = fingerprint([data, count], {k: val["sha256"] for k, val in assets.items()})
         g.require(
             secrets.compare_digest(fingerprint_now, ticket[1]),
             "미리 본 문안과 이미지가 달라졌어요. 다시 확인하세요.",
@@ -117,7 +131,7 @@ class Studio(ThreadingHTTPServer):
         ident = datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(4)
         out = self.destination / ident
         try:
-            records = render.job(plan, assets, out, factory=self.factory)
+            records = render.job(plan, assets, out, factory=self.factory, sheet=sheet)
         except (OSError, render.ERROR) as exc:
             message = str(exc) if isinstance(exc, render.ERROR) else "로컬 실행 또는 저장이 실패했습니다."
             if out.exists():
@@ -127,7 +141,7 @@ class Studio(ThreadingHTTPServer):
             key = secrets.token_hex(16)
             self.results[key] = (out / meta["file"], meta["sha256"])
             meta["handle"] = key
-        return {"folder": str(out), "records": records}
+        return {"folder": str(out), "records": records, "sheet": sheet}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -158,9 +172,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self):
-        if self.headers.get("Host") != self.server.host or self.path not in PUBLIC:
+        route = self.path.split("?", 1)[0]
+        if self.headers.get("Host") != self.server.host or route not in PUBLIC:
             return self.send(404, {})
-        file, kind = PUBLIC[self.path]
+        file, kind = PUBLIC[route]
         self.send(200, (ASSETS / file).read_bytes(), kind)
 
     def do_POST(self):

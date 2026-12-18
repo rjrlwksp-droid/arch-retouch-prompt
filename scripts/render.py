@@ -205,7 +205,7 @@ def review_output(shot, assets, actual):
     return flags
 
 
-def job(compiled, assets, out, *, factory=provider.Client, on_progress=None):
+def job(compiled, assets, out, *, factory=provider.Client, on_progress=None, sheet=None):
     """Run sequentially. Never pick up a recent image from some other task."""
     out = Path(out).absolute()
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -220,6 +220,8 @@ def job(compiled, assets, out, *, factory=provider.Client, on_progress=None):
                 prompt_sha256=digest(shot.body.encode()),
                 input_sha256=[assets[x["file"]]["sha256"] for x in shot.images],
             )
+            if sheet:
+                record["draft_sheet"] = sheet
             try:
                 with tempfile.TemporaryDirectory(prefix="arch-retouch-") as session:
                     paths = []

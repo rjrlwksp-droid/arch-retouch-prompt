@@ -900,3 +900,53 @@ dialog::backdrop {
     max-width: 120px;
   }
 }
+
+.labLink {
+  display: inline-block;
+  color: var(--green);
+  background: var(--soft);
+  font-size: 0.94rem;
+  font-weight: 650;
+  text-decoration: none;
+  border-radius: 7px;
+  padding: 8px 11px;
+  margin-right: 9px;
+}
+#proofOptions {
+  margin: 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.93rem;
+}
+#proofOptions select {
+  width: auto;
+  max-width: 65%;
+  margin: 0;
+}
+#sheetNote {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .labLink {
+    padding: 5px 7px;
+    font-size: 0.875rem;
+    margin: 0;
+  }
+  .brand small {
+    display: none;
+  }
+  .bar.shell {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 10px;
+    gap: 5px;
+  }
+  #proofOptions {
+    flex-wrap: wrap;
+  }
+}

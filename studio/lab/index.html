@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="no-referrer" />
+    <title>아키리터치 · 시안 보정과 타일 인쇄</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./lab.css" />
+    <script type="module" src="./lab.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="row shell top">
+        <a class="brand" href="/" title="작업실로 돌아가기">ARCH RETOUCH</a>
+        <nav aria-label="작업 전환">
+          <a href="#retouch" id="editTab">시안 보정</a><a href="#print" id="printTab">타일 인쇄</a
+          ><a href="/" class="prompts" target="_blank" rel="noopener">생성 문안</a>
+        </nav>
+        <button class="clear" id="guide">사용법</button>
+      </div>
+    </header>
+    <main class="shell">
+      <div class="row title">
+        <div>
+          <h1 id="heading">아키리터치</h1>
+          <p id="guideLine">원본에 여러 톤을 적용해 비교하고, 마음에 드는 한 컷을 고르세요.</p>
+        </div>
+        <div class="row toolbar">
+          <input type="file" id="images" accept="image/png,image/jpeg,image/webp" multiple hidden />
+          <input type="file" id="sheetInput" accept="image/png,image/jpeg,image/webp" hidden />
+          <button id="sheet" class="outline">시안표 분리</button>
+          <button id="pick" class="primary"><span class="plus">＋</span> 이미지 열기</button>
+        </div>
+      </div>
+      <div class="desk">
+        <div class="work">
+          <section class="panel stage" aria-label="선택한 이미지">
+            <div class="row strip">
+              <div class="row filename">
+                <span id="fileName">원본을 선택하세요</span><small id="sourceInfo"></small>
+              </div>
+              <label class="tick print"><input type="checkbox" id="grid" checked />분할선</label>
+              <label class="tick edit"><input type="checkbox" id="compare" />원본 비교</label>
+            </div>
+            <div class="mat" id="drop">
+              <button id="empty" class="dropbox">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                  <path d="M37 24v15H6V12h17M6 33l11-10 9 7 4-4 7 5" />
+                  <circle cx="14" cy="19" r="2" />
+                  <path d="m27 17 10-11 4 4-10 11-6 2zM34 9l4 4" />
+                </svg>
+                <strong>이미지를 여기에 놓으세요</strong>
+                <span>PNG, JPG, WebP · 한 장 최대 64 MiB</span>
+              </button>
+              <div id="page" hidden>
+                <div id="subject">
+                  <img id="selected" alt="선택한 시안" draggable="false" />
+                  <img id="original" alt="보정 전 원본" draggable="false" hidden />
+                  <div id="line" hidden></div>
+                  <div id="gridLines"></div>
+                  <button
+                    id="inspect"
+                    class="print"
+                    aria-label="원하는 위치의 출력 픽셀을 확인합니다"
+                    title="위치를 선택해 100% 부분 교정"
+                  ></button>
+                </div>
+              </div>
+            </div>
+            <div class="row" id="compareBar" hidden>
+              <span>원본</span
+              ><input
+                id="mix"
+                type="range"
+                min="0"
+                max="100"
+                value="50"
+                aria-label="원본과 보정본 비교"
+              /><span>보정본</span>
+            </div>
+            <div class="under row">
+              <span id="status" role="status">파일은 이 기기에서 처리됩니다.</span
+              ><button id="zoom" class="text print" disabled>100% 부분 교정</button
+              ><button id="jpg" class="text edit" disabled>선택 시안 JPG</button>
+            </div>
+          </section>
+          <section class="panel gallery">
+            <div class="row">
+              <h2>시안 <span id="count">0</span></h2>
+              <div class="group">
+                <button class="text" id="addLooks" disabled>선택 컷으로 시안 만들기</button
+                ><button id="clear" class="quiet" disabled>비우기</button>
+              </div>
+            </div>
+            <div id="thumbs" aria-label="시안 선택">
+              <p>여러 이미지를 한 번에 열어 비교할 수 있어요.</p>
+            </div>
+          </section>
+          <div class="footnote">
+            원본은 그대로 유지합니다. 이 탭을 닫기 전에 필요한 파일을 다운로드하세요.
+          </div>
+        </div>
+        <aside>
+          <div class="panel controls" id="adjust">
+            <section class="edit">
+              <div class="row">
+                <h2>빠른 시안</h2>
+                <label class="small"
+                  >원본 포함
+                  <select id="amount" aria-label="만들 시안 수">
+                    <option value="4">4안</option>
+                    <option value="6" selected>6안</option>
+                    <option value="10">10안</option>
+                  </select></label
+                >
+              </div>
+              <p>한 장을 열면 가벼운 JPG로 톤을 비교합니다. 인쇄에는 선택한 설정과 원본을 사용합니다.</p>
+              <div class="row blockTitle">
+                <h2>미세 조정</h2>
+                <button id="reset" class="text" disabled>선택 톤으로 복원</button>
+              </div>
+              <fieldset id="sliders" disabled><legend class="sr">보정값</legend></fieldset>
+              <button id="use" class="primary wide" disabled>선택한 컷 인쇄 준비</button>
+              <button id="master" class="outline wide" disabled>선택 컷 PNG · 디테일 보강</button>
+              <a class="link prompts" href="/" target="_blank" rel="noopener">새 장면 생성 문안 작성</a>
+            </section>
+            <section class="print">
+              <h2>인쇄 규격</h2>
+              <div class="pair">
+                <label
+                  >용지<select id="paper">
+                    <option>A4</option>
+                    <option>A3</option>
+                    <option selected>A2</option>
+                    <option>A1</option>
+                    <option>A0</option>
+                    <option value="custom">직접 지정</option>
+                    <option value="pixels">긴 변 기준</option>
+                  </select></label
+                >
+                <label
+                  >해상도 · ppi<input id="ppi" type="number" min="72" max="600" value="300"
+                /></label>
+              </div>
+              <label id="orient"
+                >방향<select id="orientation">
+                  <option value="auto">원본에 맞춤</option>
+                  <option value="horizontal">가로</option>
+                  <option value="vertical">세로</option>
+                </select></label
+              >
+              <label id="byPixels" hidden
+                >긴 변 · px<input id="long" type="number" min="256" max="32768" value="8192"
+              /></label>
+              <div class="pair" id="custom" hidden>
+                <label>가로 · mm<input id="width" type="number" min="10" max="3000" value="841" /></label
+                ><label
+                  >세로 · mm<input id="height" type="number" min="10" max="3000" value="594"
+                /></label>
+              </div>
+              <label
+                >디테일 처리<select id="mode">
+                  <option value="clean">원본 충실 · 확대만</option>
+                  <option value="detail" selected>건축 선명 · 선과 경계</option>
+                  <option value="learn">재질 보강 · 반복 무늬 학습</option>
+                </select></label
+              >
+              <p id="method"></p>
+              <details id="advanced">
+                <summary>타일 및 저장 옵션</summary>
+                <label
+                  >타일 한 변 최대 크기<select id="edge">
+                    <option value="0">자동 · 2,048 px 이내</option>
+                    <option>1024</option>
+                    <option>1536</option>
+                    <option>2048</option>
+                    <option>2560</option>
+                    <option>3072</option>
+                  </select></label
+                >
+                <p>인접 영역을 겹쳐 계산하고 중심만 합칩니다. 저사양 기기에서는 작은 타일을 고르세요.</p>
+                <label class="tick"><input type="checkbox" id="pdf" checked />실물 크기 PDF 포함</label>
+                <label class="tick"
+                  ><input type="checkbox" id="tiff" />무압축 TIFF 포함 <span id="weight"></span
+                ></label>
+              </details>
+              <dl id="summary" hidden>
+                <div>
+                  <dt>출력 픽셀</dt>
+                  <dd id="pixels"></dd>
+                </div>
+                <div>
+                  <dt>분할</dt>
+                  <dd id="tiles"></dd>
+                </div>
+                <div>
+                  <dt>원본 환산</dt>
+                  <dd id="sourcePpi"></dd>
+                </div>
+                <div>
+                  <dt>이미지 크기</dt>
+                  <dd id="imageMm"></dd>
+                </div>
+                <div>
+                  <dt>용지 여백</dt>
+                  <dd id="margin"></dd>
+                </div>
+              </dl>
+              <p id="warning" role="status"></p>
+              <button class="wide primary" id="run" disabled>인쇄 파일 만들기</button>
+              <p id="formats">PNG와 PDF · 8비트 sRGB</p>
+            </section>
+          </div>
+          <section class="panel files" id="outputs" hidden>
+            <h2>마지막 출력</h2>
+            <p id="fileSummary"></p>
+            <div id="downloads"></div>
+            <p id="modelReport"></p>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <dialog id="detailDialog" aria-labelledby="detailTitle">
+      <div class="row">
+        <h2 id="detailTitle">선택 컷 보강</h2>
+        <button class="quiet" data-close>닫기</button>
+      </div>
+      <img id="masterView" alt="보강에 사용할 한 컷" />
+      <p id="masterInfo"></p>
+      <p>
+        시안의 보정값을 원본 픽셀에 적용했습니다. 재질을 더 다듬으려면 이 한 컷만 원본 리터치로 보내 수정
+        범위와 보존 조건을 검토하세요.
+      </p>
+      <button id="saveMaster" class="outline wide">현재 크기 PNG 저장</button>
+      <button id="refine" class="primary wide">이 컷으로 리터치 문안 검토</button>
+      <p id="detailHelp">
+        이 단계는 같은 기기에서 실행합니다. 이미지를 자동으로 생성하거나 외부로 보내지 않습니다.
+      </p>
+    </dialog>
+    <dialog id="progress" aria-labelledby="doing">
+      <h2 id="doing">이미지 처리 중</h2>
+      <p id="phase"></p>
+      <progress id="bar" max="1"></progress><button id="stop" class="outline">중단</button>
+    </dialog>
+    <dialog id="proof" aria-labelledby="proofTitle">
+      <div class="row">
+        <h2 id="proofTitle">100% 부분 교정</h2>
+        <button class="quiet" data-close>닫기</button>
+      </div>
+      <p>이미지 1픽셀을 화면 1 CSS 픽셀로 표시합니다. 경계를 끌어 디테일을 확인하세요.</p>
+      <div class="proofScroll">
+        <div id="patch">
+          <img id="proofAfter" alt="출력 예상" /><img id="proofBefore" alt="선택 보정 후 기본 확대" />
+          <div id="proofLine"></div>
+        </div>
+      </div>
+      <div class="row compareSlide">
+        <span>기본 확대</span
+        ><input
+          id="proofMix"
+          aria-label="출력 보강 비교"
+          type="range"
+          min="0"
+          max="100"
+          value="50"
+        /><span>출력 예상</span>
+      </div>
+      <p id="proofText"></p>
+    </dialog>
+    <dialog id="splitter" aria-labelledby="splitTitle">
+      <div class="row">
+        <h2 id="splitTitle">시안표 분리</h2>
+        <button class="quiet" data-close>닫기</button>
+      </div>
+      <p>시안 여러 개가 한 이미지에 있는 경우입니다. 실제 경계와 분할선을 맞춰 주세요.</p>
+      <div class="sheetFrame">
+        <div id="sheetArt">
+          <img id="sheetPhoto" alt="시안표 원본" />
+          <div id="sheetLines"></div>
+        </div>
+      </div>
+      <div class="trio">
+        <label>열<input id="cols" type="number" min="1" max="12" value="2" /></label
+        ><label>행<input id="rows" type="number" min="1" max="12" value="2" /></label
+        ><label
+          >안쪽 여백 · %<input id="inset" type="number" value="0" step=".1" min="0" max="10"
+        /></label>
+      </div>
+      <p id="sliceInfo"></p>
+      <button id="separate" class="primary wide">시안에 추가</button>
+    </dialog>
+    <dialog id="help">
+      <div class="row">
+        <h2>작업실 사용법</h2>
+        <button class="quiet" data-close>닫기</button>
+      </div>
+      <p>
+        이미지 한 장을 열면 원본과 톤 시안을 한꺼번에 확인할 수 있습니다. 다른 이미지 여러 장을 열면
+        각각의 원본이 들어옵니다.
+      </p>
+      <p>
+        시점과 개구부는 그대로 두고 색과 명암을 보정합니다. 새 장면이나 국소 재생성이 필요하면 생성
+        문안을 준비해 ChatGPT에서 작업하고, 저장한 결과를 이곳에서 여세요.
+      </p>
+      <p>
+        인쇄 탭에서는 이미지의 원하는 부분을 눌러 확대 결과를 대조하세요. 분할선이 없는 한 장의 이미지로
+        합칩니다. 투명한 배경은 흰색에 합성합니다.
+      </p>
+      <p>
+        PNG와 TIFF는 그림만 저장합니다. PDF는 설정한 용지 중앙에 그림 전체를 배치합니다. 인쇄할 때는 실제
+        크기 또는 100%를 선택하세요.
+      </p>
+    </dialog>
+    <dialog id="notice">
+      <h2 id="noticeLabel">안내</h2>
+      <p id="noticeText"></p>
+      <div class="row">
+        <button data-close id="dismiss" class="outline">닫기</button
+        ><button id="accept" class="primary" hidden>계속</button>
+      </div>
+    </dialog>
+  </body>
+</html>
