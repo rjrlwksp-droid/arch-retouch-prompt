@@ -4,7 +4,27 @@
 
 This skill diagnoses architectural renders, interiors, aerial views, night scenes, and diagrams, then produces retouch prompts that preserve the underlying design. It helps architects and designers refine light, materials, grounding, and weathering while keeping massing, openings, facade elements, and viewpoint intact.
 
-No direct image generator comes in this repository. It provides prompt guidance, structural validation, and optional measurement scripts.
+Arch Retouch Studio turns a short brief into a shot-specific prompt and three visual checks. The Korean-language studio and the compiler work locally. Actual image creation is optional and uses the built-in GPT image tool through a locally installed [Codex CLI](https://developers.openai.com/codex/cli/) signed in with ChatGPT.
+
+![Studio showing the same lobby brief with three lighting treatments](docs/studio.png)
+
+## Run the studio
+
+Open [ArchRetouch.pyw](ArchRetouch.pyw) with Python 3.10+ on Windows, or run the first command below. Prompt drafting needs no third-party packages. The studio listens on the loopback interface only.
+
+```sh
+python -X utf8 scripts/studio.py
+python -X utf8 scripts/generate.py "A timber library lobby overlooking a courtyard" --look blue --ratio 4:5
+python -X utf8 scripts/generate.py --brief briefs/light-study.json
+python -X utf8 scripts/render.py --check
+python -X utf8 scripts/render.py briefs/library.json
+```
+
+The compiler accepts Korean and common English cues. The generated architectural direction is in Korean. The commands above send no image requests. Select the final confirmation in Studio, or add `--run --out runs/library-01` to the last command to submit an actual generation. The selected prompts and attachments are sent using the signed-in account and may consume its usage allowance. API key authentication is rejected.
+
+Studio saves the original returned bytes to an ArchRetouch directory under your home folder. It records dimensions and review checks. When a shot fails, subsequent shots stop. There is no application-level retry. Selection rectangles describe relative positions. They cannot guarantee pixel-accurate preservation.
+
+Explore the [six briefs](briefs), [compiler and runner guide](references/generator.md), [verification notes](docs/verification.md), and [contributor credits](CONTRIBUTORS.md). Palette sets and selected photographic phrases are adapted from [@gongnyang's prompt kit](https://github.com/gongnyang/gongnyang-prompt-kit) with its [MIT notice](references/gongnyang/LICENSE).
 
 ## Key Capabilities
 

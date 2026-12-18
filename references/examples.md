@@ -23,13 +23,13 @@ python -X utf8 scripts/validate_prompt.py examples/complete.json
 - `version`은 숫자 `1`을 사용한다.
 - `stage`: 완성본은 `ready`. 원본 없음이나 답변 대기는 `blocked_missing_original` 또는 `draft`로 기록할 수 있으나 검증은 실패한다.
 - `targets`에는 기본적으로 `generic`을 사용한다. 대상별 납품이면 `chatgpt-image` 또는 `antigravity-nanobanana` 중 요청한 대상만 둔다. 이 값은 본문을 구분하기 위한 이름이며 외부 호출을 하지 않는다.
-- `images`: 배열 순서가 첨부 이미지 번호다. 물리 첨부 하나마다 고유 `id`, 주 역할 `role`, 사용자 확인을 반영한 `confirmed_text`, 본문에 그대로 들어갈 `prompt_text`를 한 항목에 둔다. 여러 역할이면 선택적 `roles`에 보조 역할을 두며 같은 파일을 다시 등록하지 않는다. `original` 역할이 하나 이상 필요하다.
+- `images` 배열 순서가 첨부 이미지 번호다. 물리 첨부 하나마다 고유 `id`, 주 역할 `role`, 사용자 확인을 반영한 `confirmed_text`, 본문에 그대로 들어갈 `prompt_text`를 한 항목에 둔다. 한 결과의 편집 베이스 한 장만 주 역할로 `original`을 쓴다. 여러 역할이면 같은 항목의 `roles`에 보조 역할을 두며 같은 파일을 다시 등록하지 않는다.
 - `conditions`: 고유 `id`, `domain`, `scope`, `attribute`, `decision`, `confirmed_text`, `prompt_text`, `status`를 둔다. 완성본의 status는 모두 `confirmed`다.
 - `unresolved`, `remaining_slots`: 완성본에서는 빈 배열이어야 한다.
 - `prompts`: 각 target 키에 `condition_ids`, `image_ids`, `body`를 둔다. `image_ids` 순서는 `images` 배열과 정확히 같아야 한다. 모든 확정 조건과 이미지를 참조하고, 각 `prompt_text`가 body에 실제 포함되어야 한다. `[MATERIAL]`, `[PERSONA_LOCK]` 같은 미치환 대문자 슬롯은 실패하며 일반 자연어 대괄호는 허용한다.
 - `visual_checks`: 선택적 내부 기록이며, 있으면 붙여넣기 본문 밖에서 대조할 사례별 핵심 지점 세 개를 둔다.
 
-필수 도메인은 `form`, `openings`, `facade`, `viewpoint`다. 조건 충돌은 공백과 대소문자를 정규화한 동일 `scope + attribute`에 `preserve`와 `change/enhance`가 함께 있는지 구조적으로 검사한다. 이는 한국어 의미 추론이 아니다.
+필수 도메인은 `form`, `openings`, `facade`, `viewpoint`다. 조건 충돌은 공백·대소문자·가운뎃점과 쉼표를 정규화한 동일 `scope + attribute`에 `preserve`와 `change/enhance`가 함께 있는지 검사한다. 동의어나 포함 관계는 작성자가 먼저 정리한다. 국소 수정과 출력 크기, 다중 뷰에는 [추가 검증](views-and-limits.md)을 적용한다.
 
 ## 완성 본문 예시
 

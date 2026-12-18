@@ -1,0 +1,5 @@
+interface:
+  display_name: "아키리터치 · Arch Retouch"
+  short_description: "건축 장면을 만들고 원본 설계를 지키며 여러 컷을 리터치합니다"
+  brand_color: "#164F43"
+  default_prompt: "$arch-retouch-prompt 로 건축 이미지를 만들어 줘. 원본이 있으면 승인한 부위만 편집하고 구도와 설계 보존 여부를 확인해 줘."

@@ -1,0 +1,34 @@
+{
+  "mode": "edit",
+  "scene": "detail",
+  "base": "approved.jpg",
+  "locks": [
+    "form",
+    "openings",
+    "facade",
+    "viewpoint"
+  ],
+  "references": [
+    {
+      "role": "material",
+      "file": "sample.png",
+      "note": "석재의 미세한 결 방향과 무광 반응"
+    }
+  ],
+  "edits": [
+    {
+      "cue": "finish",
+      "scope": "현관 오른쪽 하부 석재",
+      "request": "결과 광택만 시료에 맞춘다. 판재 치수와 원래 색은 유지한다.",
+      "reference": "인접 석재의 이음선",
+      "use": [
+        "sample.png"
+      ]
+    }
+  ],
+  "protect": [
+    "유리문",
+    "왼쪽 기둥",
+    "상부 캐노피"
+  ]
+}

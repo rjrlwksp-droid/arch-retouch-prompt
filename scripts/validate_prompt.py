@@ -10,6 +10,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from . import edit_contract as contract
+else:
+    import edit_contract as contract
+
 
 TARGETS = {"generic", "chatgpt-image", "antigravity-nanobanana"}
 IMAGE_ROLES = {
@@ -45,14 +50,27 @@ def nonempty_string(value: Any) -> bool:
 
 
 def normalized(value: str) -> str:
-    return " ".join(value.casefold().split())
+    return contract.norm(value)
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def reject_constant(value):
+    raise ValueError(f"not a JSON number: {value}")
 
 
 def load_json(path_text: str) -> Any:
     if path_text == "-":
-        return json.load(sys.stdin)
+        return json.load(sys.stdin, object_pairs_hook=unique_object, parse_constant=reject_constant)
     with Path(path_text).open("r", encoding="utf-8-sig") as stream:
-        return json.load(stream)
+        return json.load(stream, object_pairs_hook=unique_object, parse_constant=reject_constant)
 
 
 # Which user-authorized edits can carry a particular appearance cue.
@@ -97,9 +115,7 @@ def check_realism(data, conditions):
             continue
         change = conditions.get(row["condition"], {})
         keep = conditions.get(row["protect"], {})
-        if (change.get("decision") not in ("change", "enhance")
-                or not isinstance(change.get("domain"), str)
-                or change["domain"] not in CUES[cue]):
+        if change.get("decision") not in ("change", "enhance") or change.get("domain") not in CUES[cue]:
             errors.append(f"{where}: correction must refer to an allowed change for {cue}")
         if keep.get("decision") != "preserve":
             errors.append(f"{where}: protect must refer to a preservation condition")
@@ -115,12 +131,14 @@ def check_realism(data, conditions):
     return errors
 
 
-def validate(data: Any, *, realism: bool = False) -> list[str]:
+def validate_one(data: Any, *, realism: bool = False) -> list[str]:
     errors: list[str] = []
     if not isinstance(data, dict):
         return ["root must be a JSON object"]
+    if "views" in data or "manifests" in data:
+        return ["each view must contain a complete single manifest, not another view set"]
 
-    if type(data.get("version")) is not int or data.get("version") != 1:
+    if type(data.get("version")) is not int or data["version"] != 1:
         errors.append("version must be 1")
     if data.get("stage") != "ready":
         errors.append("stage must be ready (draft or missing-original work is not deliverable)")
@@ -180,8 +198,10 @@ def validate(data: Any, *, realism: bool = False) -> list[str]:
         for field in ("confirmed_text", "prompt_text"):
             if not nonempty_string(image.get(field)):
                 errors.append(f"{label}.{field} must be a non-empty string")
-    if original_count == 0:
-        errors.append("at least one image with role original is required")
+    if original_count != 1:
+        errors.append("one original is required per output, use a separate manifest for every view")
+    if len(set(map(normalized, image_ids_in_order))) != len(image_ids_in_order):
+        errors.append("image ids must remain distinct after normalization")
 
     conditions = data.get("conditions")
     if not isinstance(conditions, list) or not conditions:
@@ -215,15 +235,17 @@ def validate(data: Any, *, realism: bool = False) -> list[str]:
         for field in ("scope", "attribute", "confirmed_text", "prompt_text"):
             if not nonempty_string(condition.get(field)):
                 errors.append(f"{label}.{field} must be a non-empty string")
-        if (isinstance(decision, str) and decision in DECISIONS
-                and all(nonempty_string(condition.get(field)) for field in ("scope", "attribute"))):
-            key = (normalized(condition["scope"]), normalized(condition["attribute"]))
+        if (all(nonempty_string(condition.get(field)) for field in ("scope", "attribute"))
+                and isinstance(decision, str) and decision in DECISIONS):
+            key = (contract.key(condition["scope"]), contract.key(condition["attribute"]))
+            if not all(key):
+                errors.append(f"{label}: empty scope or attribute")
             decisions_by_key.setdefault(key, set()).add(decision)
 
     for domain in sorted(REQUIRED_DOMAINS - domains):
         errors.append(f"required condition domain missing: {domain}")
-    if original_count > 1 and "multiview" not in domains:
-        errors.append("multiple original images require a multiview condition")
+    if len(set(map(normalized, condition_by_id))) != len(condition_by_id):
+        errors.append("condition ids must remain distinct after normalization")
     for (scope, attribute), decisions in decisions_by_key.items():
         if "preserve" in decisions and decisions & {"change", "enhance"}:
             errors.append(
@@ -300,8 +322,69 @@ def validate(data: Any, *, realism: bool = False) -> list[str]:
     ):
         errors.append("visual_checks must contain exactly three non-empty strings")
 
+    elif visual_checks and (not contract.unique_names(visual_checks) or
+            any(len(re.sub(r"[\W_]", "", c)) < 2 for c in visual_checks)):
+        errors.append("visual_checks must name three distinct comparison points")
+
+    if errors:
+        return errors
+    bodies = {name: prompt["body"] for name,prompt in prompts.items()}
+    errors.extend(contract.check_images(images, conditions, bodies))
+    errors.extend(contract.check_output(data, condition_by_id, bodies))
+    if "edit_limits" in data:
+        errors.extend(contract.check_limits(data["edit_limits"], conditions, images, bodies))
     if realism or "realism" in data:
         errors.extend(check_realism(data, condition_by_id))
+    return errors
+
+
+def is_set(data):
+    return isinstance(data, dict) and ("views" in data or "manifests" in data)
+
+
+def validate(data: Any, *, realism: bool = False) -> list[str]:
+    if not is_set(data):
+        return validate_one(data, realism=realism)
+    views = data.get("views")
+    manifests = data.get("manifests")
+    targets = data.get("targets")
+    shared = data.get("shared_condition_ids", [])
+    if (set(data) - {"version", "targets", "views", "manifests", "shared_condition_ids"}
+            or type(data.get("version")) is not int or data["version"] != 1
+            or not contract.unique_names(targets) or not set(targets) <= TARGETS
+            or not isinstance(views, dict) or not contract.unique_names(list(views))
+            or len(views) < 2 or not all(nonempty_string(v) for v in views.values())
+            or not isinstance(manifests, dict)
+            or (shared != [] and not contract.unique_names(shared))):
+        return ["view set: expected version 1, targets, at least two named views, manifests and optional shared_condition_ids"]
+    if set(views) != set(manifests):
+        missing = sorted(set(views) - set(manifests))
+        extra = sorted(set(manifests) - set(views))
+        return [f"view set: missing {missing}, not requested {extra}"]
+    errors, common = [], {}
+    for name, source in views.items():
+        single = manifests[name]
+        invalid = validate_one(single, realism=realism)
+        if invalid:
+            errors.extend(f"{name}: {message}" for message in invalid)
+            continue
+        original = next(row for row in single["images"] if row["role"] == "original")
+        if original.get("file", original["id"]) != source:
+            errors.append(f"{name}: original does not match expected source {source}")
+        if set(single["targets"]) != set(targets):
+            errors.append(f"{name}: requested targets are incomplete or different")
+        conditions = {row["id"]: row for row in single["conditions"]}
+        for cid in shared:
+            if cid not in conditions:
+                errors.append(f"{name}: missing shared condition {cid}")
+                continue
+            row = conditions[cid]
+            # Attachment numbers and visible sides may vary. Compare what was
+            # approved, not the shot-specific wording of the final prompt.
+            approved = tuple(normalized(row[k]) for k in
+                             ("domain", "scope", "attribute", "decision", "confirmed_text"))
+            if common.setdefault(cid, approved) != approved:
+                errors.append(f"{name}: shared approval {cid} differs between views")
     return errors
 
 
@@ -310,10 +393,11 @@ def main() -> int:
     parser.add_argument("manifest", help="UTF-8 JSON file, or - for stdin")
     parser.add_argument("--realism", action="store_true", help="require grounded appearance edits with a protected condition")
     parser.add_argument("--emit", choices=sorted(TARGETS), help="print only the validated body for one requested target")
+    parser.add_argument("--view", help="view key to emit after validating the entire set")
     args = parser.parse_args()
     try:
         data = load_json(args.manifest)
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         print(f"ERROR: cannot read valid UTF-8 JSON: {exc}", file=sys.stderr)
         return 2
 
@@ -323,6 +407,15 @@ def main() -> int:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
 
+    if is_set(data):
+        if not args.emit and args.view is None:
+            print(f"PASS: {len(data['views'])} views, {len(data['targets'])} targets per view")
+            return 0
+        if not args.emit or args.view not in data["manifests"]:
+            parser.error("select one declared --view and --emit target together")
+        data = data["manifests"][args.view]
+    elif args.view is not None:
+        parser.error("--view requires a view set")
     if args.emit:
         if args.emit not in data["prompts"]:
             parser.error("selected target is absent from this manifest")

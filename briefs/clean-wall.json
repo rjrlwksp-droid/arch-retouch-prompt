@@ -1,0 +1,28 @@
+{
+  "mode": "edit",
+  "targets": [
+    "chatgpt-image",
+    "generic"
+  ],
+  "scene": "street",
+  "base": "original.png",
+  "locks": [
+    "form",
+    "openings",
+    "facade",
+    "viewpoint"
+  ],
+  "edits": [
+    {
+      "cue": "clean",
+      "scope": "오른쪽 흰 건물의 수직 외벽",
+      "request": "창 아래로 길게 흐른 과한 물때의 대비만 줄인다.",
+      "reference": "같은 면의 정상적인 흰 도장"
+    }
+  ],
+  "protect": [
+    "유리",
+    "지붕 방수 도막",
+    "옆 건물"
+  ]
+}

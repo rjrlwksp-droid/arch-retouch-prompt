@@ -4,3 +4,12 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .env
+.ruff_cache/
+.pytest_cache/
+/build/
+/dist/
+*.spec
+/out/
+/runs/
+*.local.json
+*.local.jsonl

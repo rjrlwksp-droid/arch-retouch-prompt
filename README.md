@@ -4,7 +4,34 @@
 
 건축 렌더, 실내, 조감도, 야경과 다이어그램의 어색한 지점을 진단하고 설계를 보존하는 리터치 프롬프트를 작성하는 스킬입니다. 건축가와 디자이너가 매스, 개구부, 입면, 시점을 유지하면서 빛과 재료, 접지, 사용 흔적만 정확히 다듬을 수 있도록 돕습니다.
 
-이 저장소에는 직접 이미지를 생성하는 도구가 들어 있지 않습니다. 프롬프트 구조 검수와 정량 비교 스크립트만 포함합니다.
+**아키리터치 스튜디오**에서 공간을 적으면 장면과 빛, 재료에 맞는 생성 문안과 확인할 지점 세 가지가 나옵니다. 기존 컷이라면 편집할 곳과 보호할 곳을 나눠 표시하세요. 문안 작성과 검수는 로컬에서 동작합니다. 이미지는 사용자가 생성을 선택하면 Codex의 GPT 이미지 도구로 요청합니다.
+
+![도서관 로비의 같은 설계를 두고 빛 세 가지를 비교하는 스튜디오 화면](docs/studio.png)
+
+## 처음 실행하기
+
+저장소를 내려받아 압축을 풀고 Python 3.10 이상으로 [ArchRetouch.pyw](ArchRetouch.pyw)를 열거나 아래 명령을 실행하세요. 스튜디오는 내 PC에서만 열립니다. 문안을 만드는 데 추가 패키지나 로그인은 필요하지 않습니다.
+
+```sh
+python -X utf8 scripts/studio.py
+```
+
+1. **새 장면**에서 예시를 고르거나 원하는 공간을 입력합니다. **시안 비교**에서는 빛이나 보조색 한 가지만 바꿉니다.
+2. **원본 리터치**에서는 원본 한 장과 참고 자료, 승인한 영역과 보호 구역을 지정합니다. 사각형은 위치를 설명하는 좌표로 전달됩니다.
+3. **본문 복사**로 문안만 가져가거나 **이미지 생성 검토**에서 컷 수와 첨부를 확인합니다. **생성 시작**을 누르면 선택한 자료와 문안이 현재 Codex의 ChatGPT 계정으로 전송되며 계정 사용량이 소모될 수 있습니다.
+
+실제 생성에는 [Codex CLI](https://developers.openai.com/codex/cli/)와 ChatGPT 로그인, 내장 이미지 도구를 사용할 수 있는 환경이 필요합니다. 별도 API 키 모드는 지원하지 않습니다. 작업 결과는 사용자 폴더의 `ArchRetouch`에 저장합니다. 프롬프트는 설계 보존을 지시하지만 실제 창 배열과 형상은 결과를 보고 검수해야 합니다.
+
+### 명령행에서도 바로 쓰기
+
+```sh
+python -X utf8 scripts/generate.py "도서관 중정으로 열린 목재 계단 로비" --look blue --ratio 4:5
+python -X utf8 scripts/generate.py --brief briefs/light-study.json
+python -X utf8 scripts/render.py --check
+python -X utf8 scripts/render.py briefs/library.json
+```
+
+위 명령은 이미지 요청을 보내지 않습니다. 실제 요청에는 `--run --out 새폴더`를 추가합니다. [생성기 안내](references/generator.md)에서 [건축 예시 여섯 가지](briefs), [다중 뷰와 국소 편집 승인](references/views-and-limits.md), [결과 대조](references/render-evidence.md)를 확인하세요.
 
 ## 주요 기능
 
@@ -13,6 +40,9 @@
 - 원경 조감도와 근경·실내 컷에 맞춘 실사화 판별 기준 제공
 - 의도된 백색 모형과 다이어그램, 스타일화 표현 유지
 - 붙여넣기용 프롬프트 본문의 구조 검수 및 출력
+- 장면 10종, 빛·표현 10종, 수정 유형 10종과 배경 팔레트 9종
+- 여러 뷰 전체를 먼저 검사한 뒤 순서대로 실행하고 오류가 발생하면 중단
+- 같은 구도와 비율의 원본·결과를 경계선으로 비교하고, 실제 파일의 해시와 규격 차이를 기록
 
 ## 문서 읽기
 
@@ -26,6 +56,9 @@
 - [references/examples.md](references/examples.md) 검수 JSON 형식과 적용 예시
 - [references/render-evidence.md](references/render-evidence.md) 동일 구도 전후 비교 측정 해석
 - [examples/generic.json](examples/generic.json) 기본 실사화 검수 예시
+- [검증 방법](docs/verification.md)과 [기여자 및 외부 자료 고지](CONTRIBUTORS.md)
+
+[@gongnyang](https://github.com/gongnyang)의 [공냥 프롬프트 킷](https://github.com/gongnyang/gongnyang-prompt-kit)에서 가져온 색 조합과 사진 어휘를 건축용 선택지에 적용했습니다. 해당 자료의 [MIT 고지](references/gongnyang/LICENSE)를 함께 제공합니다.
 
 ## 사용 방법
 

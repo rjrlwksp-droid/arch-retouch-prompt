@@ -1,0 +1,48 @@
+{
+  "mode": "edit",
+  "locks": [
+    "form",
+    "openings",
+    "facade",
+    "viewpoint"
+  ],
+  "protect": [
+    "석재 기단",
+    "출입문"
+  ],
+  "shared_condition_ids": [
+    "form",
+    "openings",
+    "facade",
+    "viewpoint",
+    "keep"
+  ],
+  "views": [
+    {
+      "name": "남측",
+      "scene": "tower",
+      "base": "south.png",
+      "edits": [
+        {
+          "cue": "contact",
+          "scope": "남측 진입부 캐노피와 벽의 접점",
+          "reference": "남측 깊은 출입구의 그늘",
+          "request": "접점의 어색한 그림자 경계만 줄인다."
+        }
+      ]
+    },
+    {
+      "name": "동측",
+      "scene": "tower",
+      "base": "east.png",
+      "edits": [
+        {
+          "cue": "contact",
+          "scope": "동측 진입부 캐노피와 벽의 접점",
+          "reference": "동측 깊은 출입구의 그늘",
+          "request": "접점의 어색한 그림자 경계만 줄인다."
+        }
+      ]
+    }
+  ]
+}

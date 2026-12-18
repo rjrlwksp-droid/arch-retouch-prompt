@@ -1,0 +1,47 @@
+# 재현과 검증 범위
+
+저장소 루트에서 Python 3.10 이상으로 아래 명령을 실행한다. 마지막 두 명령도 실제 이미지를 요청하지 않는다.
+
+```sh
+python -X utf8 -m unittest discover -s tests
+python -X utf8 scripts/studio.py --self-check
+python -X utf8 scripts/generate.py --brief briefs/two-elevations.json --format manifest --out checked.json
+python -X utf8 scripts/validate_prompt.py checked.json --realism --view 남측 --emit chatgpt-image
+python -X utf8 scripts/render.py briefs/library.json
+```
+
+`checked.json`은 새 경로를 사용한다. 스튜디오의 자체 검사는 로컬 포트와 내장 화면 파일, 문안 생성을 확인하고 브라우저를 열지 않은 채 종료한다.
+
+## 재현할 수 있는 검사
+
+| 영역 | 확인하는 동작 |
+|---|---|
+| 기존 문안 | 기존 유효 예시, 잘못된 예시, 범용 본문 그대로 출력, 보호 문장 누락과 속성 충돌 검출 |
+| 신규 문안 | 장면과 빛의 독립 판정, 공간의 용도, 부정 표현, 도면·모형 보존, 한 변수만 변경 |
+| 원본 편집 | 원본·참고의 역할 분리, 여러 뷰의 공통 승인, 원본 비율과 크롭 승인, 구역 제한 |
+| 이미지 실행 | 대체 응답으로 첨부 순서, 작업 식별자, 반환 경로·해시, 빈 결과, 한도 오류, 다음 컷 중단 검사 |
+| 작업실 | 임시 로컬 포트에서 요청 출처·접근값·일회성 승인, 작업 불러오기와 결과 재확인 검사 |
+
+테스트에는 실사용 계정, 도면, 현장 사진이 필요하지 않다. 테스트용 바이트는 통신과 파일 입출력을 검증하는 고정값이다. 실제 이미지를 생성하지 않는다.
+
+## 사용자 화면 수동 점검
+
+1. 새 장면에 ‘중정 도서관 로비의 흰 석재 계단’을 적고 빛 3안을 선택한다. 공통 문장이 같고 빛의 묘사만 달라야 한다.
+2. 비교를 끈 뒤 컷을 추가하고 한 컷을 비워 둔다. 다른 컷도 생성할 수 없어야 한다.
+3. 원본 리터치에서 한 장을 열고 흰 벽과 인접 보호 영역에 겹치는 상자를 그린다. 겹치는 위치를 해소하기 전에는 출력하지 않아야 한다.
+4. 보호와 수정 지시를 확인하고 작업 JSON을 저장한다. JSON과 해당 이미지들을 함께 열고 상자와 문장이 복원되는지 본다. 파일명이 같아도 내용이 달라졌다면 불러오기를 중단해야 한다.
+5. 이미지 생성 검토 화면에서 취소한다. 전송과 실제 이미지 작업이 없어야 한다.
+
+## 실제 결과의 확인
+
+별도로 생성한 결과가 있으면 외곽과 기준선을 먼저 대조한다. 크기나 비율이 달라졌다면 원인부터 확인한다. 스튜디오는 비율이 다를 때 원본을 억지로 늘려 겹치지 않는다. [선택 구역 측정 안내](../references/render-evidence.md)에 따라 같은 구도의 파일에만 측정 도구를 적용한다. 작은 오차나 비슷한 평균 밝기로 설계 보존과 사실감을 보증할 수 없다.
+
+## Windows 실행 파일 만들기
+
+기본 스튜디오는 표준 라이브러리만 필요하다. 배포용 실행 파일을 직접 묶을 때는 PyInstaller 6 이상을 사용한다. 저장소 루트에서 아래 명령을 실행하고 배포 시 Python, PyInstaller와 [포함한 자료의 고지](../CONTRIBUTORS.md)를 유지한다.
+
+```powershell
+python -m PyInstaller --onefile --windowed --name ArchRetouch --icon studio/ArchRetouch.ico --add-data "studio:studio" --add-data "references/gongnyang:references/gongnyang" --add-data "CONTRIBUTORS.md:." ArchRetouch.pyw
+```
+
+실행 파일에는 Codex CLI나 계정 자격 증명이 포함되지 않는다. 로그인 상태 확인은 별도의 `python -X utf8 scripts/render.py --check` 명령 또는 화면의 **연결 확인**을 누를 때 이뤄진다. 사용자의 실제 이미지 도구 이용 가능 여부는 요청 전에는 확정할 수 없다.

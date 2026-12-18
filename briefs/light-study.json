@@ -1,0 +1,14 @@
+{
+  "mode": "new",
+  "brief": "수변 문화센터를 건너편 산책로에서 바라보는 외관. 낮은 콘크리트 처마 안쪽으로 유리 현관과 긴 목재 벤치가 이어진다.",
+  "scene": "street",
+  "ratio": "16:9",
+  "compare": {
+    "axis": "look",
+    "values": [
+      "sun",
+      "overcast",
+      "blue"
+    ]
+  }
+}
