@@ -1,3 +1,8 @@
+import { mount } from "./workbench.mjs";
+if (/^#[a-f0-9]{64}$/.test(location.hash) && !document.body.dataset.online) {
+  sessionStorage.setItem("arch-key", location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + "#retouch");
+}
 import { check, layout, cuts } from "./layout.mjs";
 import { controls, recipes } from "./looks.mjs";
 
@@ -36,21 +41,20 @@ let active = null,
   proofURLs = [],
   downloadURLs = [];
 const adjust = [];
+let bench;
 function settings() {
   return Object.fromEntries(
-    ["paper", "orientation", "mode", "ppi", "edge", "width", "height", "long", "pdf", "tiff"].map(
-      (id) => {
-        const e = $(id);
-        return [
-          id,
-          e.type === "checkbox"
-            ? e.checked
-            : id === "edge" || e.type === "number"
-              ? Number(e.value)
-              : e.value,
-        ];
-      },
-    ),
+    ["paper", "orientation", "mode", "ppi", "edge", "width", "height", "long", "pdf", "tiff"].map((id) => {
+      const e = $(id);
+      return [
+        id,
+        e.type === "checkbox"
+          ? e.checked
+          : id === "edge" || e.type === "number"
+            ? Number(e.value)
+            : e.value,
+      ];
+    }),
   );
 }
 async function notice(text, confirm = false, title = "안내") {
@@ -65,9 +69,7 @@ async function notice(text, confirm = false, title = "안내") {
     el.addEventListener("close", () => resolve(el.returnValue === "yes"), { once: true }),
   );
 }
-document
-  .querySelectorAll("[data-close]")
-  .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
+document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 click("accept", () => $("notice").close("yes"));
 const handle = (err) => {
   if (err?.name !== "AbortError") notice(err.message || String(err), false, "작업을 확인하세요");
@@ -127,9 +129,13 @@ async function task(data) {
     if (active === runner) active = null;
   }
 }
-click("stop", () => active?.cancel());
+click("stop", () => {
+  bench?.cancel();
+  active?.cancel();
+});
 $("progress").oncancel = (e) => {
   e.preventDefault();
+  bench?.cancel();
   active?.cancel();
 };
 function frame(id, wrapper, w, h, pad) {
@@ -183,7 +189,7 @@ function display() {
           sizeText(current.preview) +
           " · " +
           bytes(current.thumb.size) +
-          " 시안",
+          " 미리보기",
   );
 }
 function changed() {
@@ -225,6 +231,7 @@ function changed() {
     ["PNG", ...(s.pdf ? ["PDF"] : []), ...(s.tiff ? ["TIFF"] : [])].join(" · ") + "  /  8비트 sRGB",
   );
   display();
+  bench?.entry();
 }
 function tab() {
   printing = location.hash === "#print";
@@ -234,14 +241,15 @@ function tab() {
     if (id === t) $(t).setAttribute("aria-current", "page");
     else $(t).removeAttribute("aria-current");
   }
-  say("heading", printing ? "타일 인쇄" : "아키리터치");
+  say("heading", printing ? "아키리터치 · 업스케일" : "아키리터치");
   say(
     "guideLine",
     printing
-      ? "비율과 인쇄 크기에 맞춰 분할한 뒤 한 장으로 합칩니다."
-      : "가벼운 시안으로 톤을 비교하고 마음에 드는 한 컷을 고르세요.",
+      ? "선택한 컷에서 원하는 영역만 AI로 보강하고 한 장으로 출력합니다."
+      : "건축 원본을 기준으로 레퍼런스의 빛과 분위기를 입힙니다.",
   );
   changed();
+  bench?.refresh();
 }
 function gallery() {
   const row = $("thumbs");
@@ -319,6 +327,7 @@ function addEntries(list, file, isSheet, multiple) {
     const title = isSheet ? "시안 " + (i + 1) : multiple ? file.name.replace(/\.[^.]*$/, "") : r.name;
     return {
       ...r,
+      whole: !isSheet && r.rect[0] === 0 && r.rect[1] === 0 && !r.part,
       file,
       name: title,
       original,
@@ -348,11 +357,7 @@ async function load(
   if (!files.length || active) return;
   const isSheet = !!sheet,
     multi = files.length > 1;
-  const total = isSheet
-    ? sheet.cols * sheet.rows
-    : multi
-      ? files.length
-      : amount || (!printing ? Number($("amount").value) : 1);
+  const total = isSheet ? sheet.cols * sheet.rows : multi ? files.length : amount || 1;
   const replace = replaceGallery || (example && !demo);
   if (total + (replace ? 0 : cards.length) > countLimit)
     return notice("시안은 한 번에 최대 60개까지 비교할 수 있어요. 필요한 파일을 저장한 뒤 비우세요.");
@@ -370,7 +375,15 @@ async function load(
       const { list } = await task({ op: "draft", file, rect, sheet, amount: multi ? 1 : total });
       collection.push({ list, file });
     }
-    const additions = collection.flatMap(({ list, file }) => addEntries(list, file, isSheet, multi));
+    const additions = collection.flatMap(({ list, file }) =>
+      addEntries(
+        list.map((r) => ({ ...r, part: !!rect })),
+        file,
+        isSheet,
+        multi,
+      ),
+    );
+    if (!demo && !rect) bench.clearDemo();
     if (replace) discard();
     example = demo;
     cards.push(...additions);
@@ -395,6 +408,7 @@ function applyValues() {
     if (target.url !== target.initialUrl) URL.revokeObjectURL(target.url);
     target.url = url;
     target.thumb = thumb;
+    bench?.entry();
     target.node.firstChild.src = url;
     target.node.lastChild.textContent = target.name + (same ? "" : " · 조정");
     target.dirty = false;
@@ -539,7 +553,15 @@ function explain(report) {
     : "검증에서 개선된 유형이 없어 학습 보정을 제외했습니다.";
 }
 function dataFor(op) {
-  return { op, settings: settings(), file: current.file, rect: current.rect, values: current.values };
+  return {
+    op,
+    settings: settings(),
+    file: current.file,
+    rect: current.rect,
+    values: current.values,
+    patches: bench?.patches() || [],
+    generation: current.receipt,
+  };
 }
 let masterFile = null,
   masterURL = "";
@@ -552,13 +574,6 @@ async function selectedMaster() {
     masterURL = URL.createObjectURL(masterFile);
     $("masterView").src = masterURL;
     say("masterInfo", current.name + " · " + sizeText(current.size) + " · " + bytes(file.size));
-    $("refine").disabled = file.size > 25 * 1024 ** 2;
-    say(
-      "detailHelp",
-      $("refine").disabled
-        ? "리터치 원본은 25 MiB까지 사용할 수 있습니다. 현재 컷은 PNG로 저장하거나 타일 인쇄에서 확대할 수 있습니다."
-        : "이 단계는 같은 기기에서 처리합니다. 고른 원본을 확인한 뒤에만 이미지를 생성하세요.",
-    );
     $("detailDialog").showModal();
   } catch (e) {
     handle(e);
@@ -566,25 +581,28 @@ async function selectedMaster() {
     $("progress").close();
   }
 }
-function sendMaster() {
-  if (!masterFile) return;
-  const file = masterFile;
-  const dst = new URL(document.querySelector(".prompts").href);
-  if (dst.origin !== location.origin) return;
-  dst.searchParams.set("detail", "1");
-  const child = window.open(dst.href, "_blank");
-  if (!child) {
-    say("detailHelp", "새 창이 차단됐습니다. 이 PNG를 저장한 뒤 생성 문안의 원본 리터치에서 여세요.");
-    return;
+async function receive(response, source, title) {
+  const { file, sheet, sha256, inputs, evidence, kind } = response;
+  const { list } = await job({ op: "draft", file, sheet, amount: 1 }).promise;
+  const results = addEntries(list, file, !!sheet, false);
+  const drift =
+    source &&
+    Math.abs(results[0].size[0] / results[0].size[1] / (source.size[0] / source.size[1]) - 1) > 0.012;
+  for (const [i, item] of results.entries()) {
+    item.name = title + (results.length > 1 ? " " + (i + 1) : "");
+    if (source) item.original = source.initialUrl;
+    item.receipt = { kind, sheet, sha256, inputs, evidence, drift: !!drift, usage: response.usage };
   }
-  const receive = (e) => {
-    if (e.origin !== location.origin || e.source !== child || e.data?.type !== "detail-ready") return;
-    removeEventListener("message", receive);
-    child.postMessage({ type: "detail-source", file }, location.origin);
-    $("detailDialog").close();
-  };
-  addEventListener("message", receive);
-  setTimeout(() => removeEventListener("message", receive), 45000);
+  if (!source && example) discard();
+  example = false;
+  cards.push(...results);
+  gallery();
+  choose(results[0]);
+}
+function saveBlob(file) {
+  const url = URL.createObjectURL(file);
+  save(url, file.name);
+  setTimeout(() => URL.revokeObjectURL(url), 25000);
 }
 async function zoom(point) {
   if (!current || !plan || active) return;
@@ -603,18 +621,13 @@ async function zoom(point) {
     }
     const [x, y, r, b] = result.box;
     $("proof").dataset.box = JSON.stringify(result.box);
+    const ai = bench.patches().some((p) => p.report.accepted && !p.omit);
+    say("proofTitle", ai ? "AI 보강 전후 · 100%" : "100% 부분 교정");
     $("proofMix").value = 50;
     $("proofMix").oninput();
     say(
       "proofText",
-      "왼쪽 위 좌표 (" +
-        x +
-        ", " +
-        y +
-        ") · " +
-        sizeText([r - x, b - y]) +
-        ". " +
-        explain(result.report),
+      "왼쪽 위 좌표 (" + x + ", " + y + ") · " + sizeText([r - x, b - y]) + ". " + explain(result.report),
     );
     await Promise.all([$("proofBefore").decode(), $("proofAfter").decode()]);
     $("progress").close();
@@ -684,7 +697,10 @@ function setup() {
   setupSliders();
   click("master", selectedMaster);
   click("saveMaster", () => save(masterURL, masterFile.name));
-  click("refine", sendMaster);
+  click("refine", () => {
+    $("detailDialog").close();
+    $("use").click();
+  });
   $("detailDialog").onclose = () => {
     URL.revokeObjectURL(masterURL);
     masterFile = null;
@@ -725,6 +741,7 @@ function setup() {
     )
       return;
     discard();
+    bench.clear();
     downloadURLs.forEach((u) => URL.revokeObjectURL(u));
     downloadURLs = [];
     show("outputs", false);
@@ -766,20 +783,7 @@ function setup() {
   splitBar("mix", "original", "line");
   splitBar("proofMix", "proofBefore", "proofLine");
   $("amount").onchange = () => {
-    if (
-      current &&
-      cards.every(
-        (c) =>
-          c.file === current.file &&
-          c.original === current.original &&
-          c.values.every((v, i) => v === c.defaultValues[i]),
-      )
-    ) {
-      const file = current.file,
-        rect = current.rect,
-        demo = example;
-      load([file], { amount: Number($("amount").value), rect, demo, replaceGallery: true });
-    }
+    if (current) $("addLooks").click();
   };
   for (const id of [
     "paper",
@@ -826,13 +830,23 @@ function setup() {
     if ($("splitter").open) drawSheet();
   }).observe($("drop"));
   window.addEventListener("beforeunload", (e) => {
-    if (active) {
+    if (active || bench?.busy()) {
       e.preventDefault();
       e.returnValue = "";
     }
   });
   tab();
 }
+bench = mount({
+  get: () => ({ current, plan, printing, count: cards.length, busy: !!active }),
+  settings,
+  changed,
+  run: async (msg) => job(msg).promise,
+  receive,
+  zoom,
+  download: saveBlob,
+  handle,
+});
 setup();
 
 async function start() {
@@ -858,7 +872,7 @@ async function start() {
     window.opener.postMessage({ type: "arch-ready" }, location.origin);
     return;
   }
-  const sample = document.body.dataset.example;
+  const sample = "./courtyard.webp";
   if (sample && typeof Worker !== "undefined") {
     try {
       const res = await fetch(sample);
@@ -867,11 +881,57 @@ async function start() {
       if (!active && !current && blob.type.startsWith("image/"))
         await load([new File([blob], "예시.jpg", { type: blob.type })], {
           demo: true,
-          amount: printing ? 1 : 6,
+          amount: 1,
         });
+      if (example) await bench.demo();
     } catch {
       /* Opening personal images remains available without the example. */
     }
   }
+}
+const advancedLink = document.querySelector(".prompts");
+if (!document.body.dataset.online) {
+  advancedLink.onclick = (e) => {
+    e.preventDefault();
+    const url = new URL("/", location.href);
+    url.hash = sessionStorage.getItem("arch-key") || "";
+    window.open(url.href, "_blank", "noopener");
+  };
+} else {
+  const dialog = document.createElement("dialog");
+  dialog.id = "advancedView";
+  document.body.append(dialog);
+  const frame = document.createElement("iframe");
+  frame.title = "시점과 영역 지정";
+  const bar = document.createElement("div");
+  bar.className = "row";
+  const close = document.createElement("button");
+  close.className = "text";
+  close.textContent = "작업실로 돌아가기";
+  close.onclick = () => dialog.close();
+  bar.append("아키리터치 · 고급 설정", close);
+  dialog.append(bar, frame);
+  advancedLink.onclick = (e) => {
+    e.preventDefault();
+    if (!frame.hasAttribute("src")) frame.src = advancedLink.href;
+    dialog.showModal();
+  };
+  addEventListener("message", async (e) => {
+    if (
+      e.origin !== location.origin ||
+      e.source !== frame.contentWindow ||
+      e.data?.type !== "approved-result" ||
+      !(e.data.output?.file instanceof File)
+    )
+      return;
+    if (active || bench.busy() || cards.length + (e.data.output.sheet?.count || 1) > countLimit) return;
+    dialog.close();
+    try {
+      await receive(e.data.output, null, "고급 시안");
+      location.hash = "retouch";
+    } catch (err) {
+      handle(err);
+    }
+  });
 }
 start();

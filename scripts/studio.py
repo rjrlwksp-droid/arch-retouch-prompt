@@ -18,11 +18,11 @@ from pathlib import Path
 
 if __package__:
     from . import generate as g
-    from . import render
+    from . import render, scene
     from .drafts import compile_drafts
 else:
     import generate as g
-    import render
+    import render, scene
     from drafts import compile_drafts
 
 ASSETS = Path(__file__).resolve().parents[1] / "studio"
@@ -33,15 +33,34 @@ PUBLIC = {
     "/section.svg": ("section.svg", "image/svg+xml"),
 }
 PUBLIC["/lab/"] = ("lab/index.html", "text/html")
-for name in ("lab", "worker", "layout", "looks", "raster", "texture", "files", "process"):
+for name in (
+    "lab",
+    "worker",
+    "layout",
+    "looks",
+    "raster",
+    "texture",
+    "files",
+    "process",
+    "channel",
+    "engine",
+    "reference",
+    "detail",
+    "workbench",
+):
     PUBLIC[f"/lab/{name}.mjs"] = (f"lab/{name}.mjs", "text/javascript")
 PUBLIC["/lab/lab.css"] = ("lab/lab.css", "text/css")
+PUBLIC["/lab/composer.css"] = ("lab/composer.css", "text/css")
+for photo in ("courtyard", "twilight"):
+    PUBLIC[f"/lab/{photo}.webp"] = (f"lab/{photo}.webp", "image/webp")
 PUBLIC["/lab/srgb.icc"] = ("lab/srgb.icc", "application/vnd.iccprofile")
 CAP = 50 * 1024 * 1024
 
 
 def fingerprint(brief, hashes):
-    return render.digest(json.dumps([brief, hashes], sort_keys=True, ensure_ascii=False).encode())
+    return render.digest(
+        json.dumps([brief, hashes], sort_keys=True, ensure_ascii=False).encode()
+    )
 
 
 def attachment_names(plan):
@@ -56,6 +75,7 @@ class Studio(ThreadingHTTPServer):
         self.ticket = None
         self.results = {}
         self.turn = threading.Lock()
+        self.checking = threading.Lock()
         self.ledger = threading.Lock()
         self.destination = Path(destination or Path.home() / "ArchRetouch")
         self.factory = factory
@@ -77,7 +97,8 @@ class Studio(ThreadingHTTPServer):
         needed = attachment_names(plan)
         g.require(set(hashes) <= needed, "사용하지 않은 첨부가 있습니다.")
         g.require(
-            not plan.source_sha256 or plan.source_sha256 == hashes, "저장된 첨부와 현재 이미지가 다릅니다."
+            not plan.source_sha256 or plan.source_sha256 == hashes,
+            "저장된 첨부와 현재 이미지가 다릅니다.",
         )
         ready = (
             set(hashes) == needed
@@ -86,7 +107,11 @@ class Studio(ThreadingHTTPServer):
         )
         key = secrets.token_hex(24) if ready else None
         with self.ledger:
-            self.ticket = (key, fingerprint([data, count], hashes), time.monotonic()) if ready else None
+            self.ticket = (
+                (key, fingerprint([data, count], hashes), time.monotonic())
+                if ready
+                else None
+            )
         return dict(
             plan=plan.preview(),
             ticket=key,
@@ -97,17 +122,27 @@ class Studio(ThreadingHTTPServer):
 
     def generate(self, payload):
         key = payload.get("ticket")
-        g.require(isinstance(key, str) and payload.get("confirm") is True, "먼저 생성할 문안을 확인하세요.")
+        g.require(
+            isinstance(key, str) and payload.get("confirm") is True,
+            "먼저 생성할 문안을 확인하세요.",
+        )
         with self.ledger:
             ticket = self.ticket
-            g.require(ticket and secrets.compare_digest(key, ticket[0]), "이미 실행했거나 변경된 요청입니다.")
+            g.require(
+                ticket and secrets.compare_digest(key, ticket[0]),
+                "이미 실행했거나 변경된 요청입니다.",
+            )
             self.ticket = None
-        g.require(time.monotonic() - ticket[2] < 900, "확인 유효 시간이 지나 문안을 다시 확인해야 합니다.")
+        g.require(
+            time.monotonic() - ticket[2] < 900,
+            "확인 유효 시간이 지나 문안을 다시 확인해야 합니다.",
+        )
         data, files = payload.get("brief"), payload.get("files")
         count = payload.get("drafts", 1)
         plan, sheet = compile_drafts(data, count)
         g.require(
-            isinstance(files, dict) and set(files) == attachment_names(plan), "검수한 첨부 목록과 다릅니다."
+            isinstance(files, dict) and set(files) == attachment_names(plan),
+            "검수한 첨부 목록과 다릅니다.",
         )
 
         def fetch(name):
@@ -121,9 +156,12 @@ class Studio(ThreadingHTTPServer):
         # Attachment shape/locks apply to one approved view, independently of sheet margins.
         assets = render.preflight(g.compile_brief(data) if sheet else plan, fetch)
         g.require(
-            sum(len(item["blob"]) for item in assets.values()) <= CAP, "첨부 합계는 50 MiB까지 가능합니다."
+            sum(len(item["blob"]) for item in assets.values()) <= CAP,
+            "첨부 합계는 50 MiB까지 가능합니다.",
         )
-        fingerprint_now = fingerprint([data, count], {k: val["sha256"] for k, val in assets.items()})
+        fingerprint_now = fingerprint(
+            [data, count], {k: val["sha256"] for k, val in assets.items()}
+        )
         g.require(
             secrets.compare_digest(fingerprint_now, ticket[1]),
             "미리 본 문안과 이미지가 달라졌어요. 다시 확인하세요.",
@@ -133,7 +171,11 @@ class Studio(ThreadingHTTPServer):
         try:
             records = render.job(plan, assets, out, factory=self.factory, sheet=sheet)
         except (OSError, render.ERROR) as exc:
-            message = str(exc) if isinstance(exc, render.ERROR) else "로컬 실행 또는 저장이 실패했습니다."
+            message = (
+                str(exc)
+                if isinstance(exc, render.ERROR)
+                else "로컬 실행 또는 저장이 실패했습니다."
+            )
             if out.exists():
                 message += f" 진행 기록은 {out}에 있습니다."
             raise render.ERROR(message) from None
@@ -156,7 +198,10 @@ class Handler(BaseHTTPRequestHandler):
         if isinstance(content, dict):
             content = json.dumps(content, ensure_ascii=False).encode()
         self.send_response(status)
-        self.send_header("Content-Type", kind + ("; charset=utf-8" if not kind.startswith("image/") else ""))
+        self.send_header(
+            "Content-Type",
+            kind + ("; charset=utf-8" if not kind.startswith("image/") else ""),
+        )
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -183,28 +228,49 @@ class Handler(BaseHTTPRequestHandler):
         if (
             self.headers.get("Host") != s.host
             or self.headers.get("Origin") != s.origin
-            or not secrets.compare_digest(self.headers.get("X-Arch-Token", "").encode(), s.key.encode())
+            or not secrets.compare_digest(
+                self.headers.get("X-Arch-Token", "").encode(), s.key.encode()
+            )
             or self.headers.get_content_type() != "application/json"
         ):
-            return self.send(403, {"error": "이 창의 연결이 만료되었습니다. 스튜디오를 다시 열어 주세요."})
-        lock = self.path in {"/api/create", "/api/probe"}
-        if lock and not s.turn.acquire(blocking=False):
-            return self.send(409, {"error": "이미 실행 중입니다."})
+            return self.send(
+                403,
+                {
+                    "error": "이 창의 연결이 만료되었습니다. 스튜디오를 다시 열어 주세요."
+                },
+            )
+        lock = None
         try:
-            limit = 70 * 1024 * 1024 if self.path == "/api/create" else 1024 * 1024
+            limit = (
+                70 * 1024 * 1024
+                if self.path in {"/api/create", "/api/scene"}
+                else 1024 * 1024
+            )
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= limit or self.headers.get("Transfer-Encoding"):
                 return self.send(413, {"error": "입력 크기를 확인하세요."})
             raw = self.rfile.read(length)
-            payload = json.loads(raw, object_pairs_hook=g.v.unique_object, parse_constant=g.v.reject_constant)
+            payload = json.loads(
+                raw,
+                object_pairs_hook=g.v.unique_object,
+                parse_constant=g.v.reject_constant,
+            )
             if not isinstance(payload, dict):
                 return self.send(400, {"error": "작업 형식을 확인하세요."})
+            # A read-only login probe must never interrupt a large upload.
+            if self.path in {"/api/create", "/api/probe", "/api/scene"}:
+                gate = s.checking if self.path == "/api/probe" else s.turn
+                if not gate.acquire(blocking=False):
+                    return self.send(409, {"error": "이미 실행 중입니다."})
+                lock = gate
             s.activity = time.monotonic()
             if self.path == "/api/catalog":
                 result = g.a.catalog()
             elif self.path == "/api/infer":
-                scene, look, cue = g.a.infer(g.phrase(payload.get("text"), "요청", 2400))
-                result = dict(scene=scene, look=look, cue=cue)
+                inferred, look, cue = g.a.infer(
+                    g.phrase(payload.get("text"), "요청", 2400)
+                )
+                result = dict(scene=inferred, look=look, cue=cue)
             elif self.path == "/api/preview":
                 result = s.preview(payload)
             elif self.path == "/api/import":
@@ -219,17 +285,26 @@ class Handler(BaseHTTPRequestHandler):
                 result = {"version": render.probe()}
             elif self.path == "/api/create":
                 result = s.generate(payload)
+            elif self.path == "/api/scene":
+                result = scene.run(payload, factory=s.factory)
             elif self.path == "/api/result":
                 record = s.results.get(payload.get("handle"))
                 if not record:
                     return self.send(404, {})
                 path, sha = record
-                if path.is_symlink() or path.stat().st_size > render.provider.MAX_RESULT:
+                if (
+                    path.is_symlink()
+                    or path.stat().st_size > render.provider.MAX_RESULT
+                ):
                     return self.send(403, {})
                 content = path.read_bytes()
                 if render.digest(content) != sha:
                     return self.send(409, {})
-                kind = {".jpg": "image/jpeg", ".webp": "image/webp", ".png": "image/png"}[path.suffix]
+                kind = {
+                    ".jpg": "image/jpeg",
+                    ".webp": "image/webp",
+                    ".png": "image/png",
+                }[path.suffix]
                 return self.send(200, content, kind)
             elif self.path == "/api/close" and not s.turn.locked():
                 s.closed = True
@@ -239,7 +314,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, result)
         except (g.BriefError, render.ERROR) as exc:
             self.send(400, {"error": str(exc)})
-        except (ValueError, TypeError, RecursionError, binascii.Error, KeyError, AttributeError):
+        except (
+            ValueError,
+            TypeError,
+            RecursionError,
+            binascii.Error,
+            KeyError,
+            AttributeError,
+        ):
             self.send(400, {"error": "입력 형식 또는 첨부 파일을 확인하세요."})
         except (ConnectionError, TimeoutError):
             pass
@@ -248,14 +330,20 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             if lock:
                 s.activity = time.monotonic()
-                s.turn.release()
+                lock.release()
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--no-browser", action="store_true", help="print the private URL without opening a tab")
     p.add_argument(
-        "--self-check", action="store_true", help="verify bundled assets and a local brief, then exit"
+        "--no-browser",
+        action="store_true",
+        help="print the private URL without opening a tab",
+    )
+    p.add_argument(
+        "--self-check",
+        action="store_true",
+        help="verify bundled assets and a local brief, then exit",
     )
     args = p.parse_args()
     with Studio() as server:
@@ -263,15 +351,21 @@ def main():
             for file, _ in PUBLIC.values():
                 if not (ASSETS / file).is_file():
                     return 2
-            demo = server.preview({"brief": {"mode": "new", "brief": "도서관 로비 야경"}})
+            demo = server.preview(
+                {"brief": {"mode": "new", "brief": "도서관 로비 야경"}}
+            )
             shot = demo["plan"]["shots"][0]
             return 0 if (shot["scene"], shot["look"]) == ("interior", "night") else 3
         server.timeout = 1
-        if args.no_browser or not webbrowser.open_new_tab(server.url):
+        if args.no_browser or not webbrowser.open_new_tab(
+            server.url.replace("/#", "/lab/#")
+        ):
             if sys.stdout is not None:
                 print(server.url, flush=True)
         try:
-            while not server.closed and (server.turn.locked() or time.monotonic() - server.activity < 1800):
+            while not server.closed and (
+                server.turn.locked() or time.monotonic() - server.activity < 1800
+            ):
                 server.handle_request()
         except KeyboardInterrupt:
             pass

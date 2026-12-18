@@ -1,0 +1,501 @@
+body {
+  font-size: 1rem;
+}
+.selection {
+  margin: 12px 0 0;
+  justify-content: flex-end;
+  gap: 9px;
+}
+.selection #master {
+  margin: 0;
+}
+.selection .primary,
+.selection .outline {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 0.925rem;
+}
+#advancedView {
+  padding: 0;
+  max-width: 96%;
+  width: 1620px;
+  max-height: 96vh;
+  overflow: hidden;
+}
+#advancedView .row {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+#advancedView iframe {
+  border: 0;
+  display: block;
+  width: 100%;
+  height: 85vh;
+}
+.desk {
+  grid-template-columns: minmax(0, 1fr) clamp(350px, 28vw, 442px);
+}
+#composer {
+  margin-bottom: 14px;
+}
+body:not(.printing) #adjust {
+  padding-block: 0;
+}
+#adjust #toneControls {
+  border: none;
+  margin: 0;
+  padding: 15px 0;
+}
+.controls {
+  padding: 20px;
+}
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #edf3f5;
+  white-space: nowrap;
+}
+.connection::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #eab781;
+}
+.connection[data-ready="yes"]::before {
+  background: #8fdbb8;
+}
+#kinds,
+#scaleBtns {
+  display: flex;
+  gap: 4px;
+  border-radius: 8px;
+  background: #edf2f4;
+  padding: 4px;
+  margin: 0 auto 15px;
+}
+#scaleBtns {
+  margin: 13px 0;
+}
+#kinds button,
+#scaleBtns button {
+  flex: 1;
+  min-height: 37px;
+  font-weight: 600;
+  color: #415b68;
+  white-space: nowrap;
+  font-size: 0.96rem;
+  border-radius: 6px;
+}
+#kinds button[aria-pressed="true"],
+#scaleBtns button:hover {
+  color: var(--deep);
+  background: white;
+  box-shadow: 0 1px 5px #18374820;
+}
+.refHeading {
+  margin: 12px 0 10px;
+}
+.refHeading h2 {
+  font-size: 1rem;
+}
+#pickRef {
+  width: 100%;
+  height: 144px;
+  border: 1px dashed #a7b9bf;
+  border-radius: 7px;
+  background: #e8eef1;
+  color: #2b6075;
+  overflow: hidden;
+  position: relative;
+  font-size: 0.95rem;
+  isolation: isolate;
+}
+#pickRef.over {
+  outline: 3px solid #258e9a;
+}
+#refPhoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 55%;
+  display: block;
+}
+#refPhoto:not([hidden]) + span {
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  background: #0f263ad9;
+  padding: 7px 12px;
+  color: white;
+  border-radius: 5px;
+  font-weight: 500;
+  font-size: 0.875rem;
+}
+#swatches {
+  display: flex;
+  gap: 2px;
+  height: 9px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+#swatches span {
+  flex: 1;
+}
+#refNotes,
+#engineHint,
+#tileGuide,
+#detailSummary,
+#safeFields p {
+  font-size: 0.92rem;
+  margin: 7px 0 10px;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+#channels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 5px;
+  margin: 13px 0 17px;
+}
+#channels label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  font-weight: 490;
+  font-size: 0.94rem;
+}
+#channels input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--action);
+}
+.field,
+.spec label {
+  display: block;
+  font-weight: 630;
+  font-size: 0.96rem;
+}
+.field {
+  margin-top: 12px;
+}
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  display: block;
+  color: var(--ink);
+  padding: 10px 11px;
+  margin-top: 7px;
+  border: 1px solid #bdcfd7;
+  border-radius: 6px;
+  resize: vertical;
+  line-height: 1.47;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 420;
+  min-height: 63px;
+}
+textarea::placeholder {
+  color: #657680;
+}
+.spec {
+  margin: 14px 0 5px;
+}
+.spec select {
+  margin-top: 7px;
+  font-weight: 480;
+}
+#safeFields {
+  margin-top: 9px;
+  padding: 8px 0 10px;
+  border-top: 0;
+  font-size: 0.93rem;
+}
+#generate,
+#detail {
+  margin-top: 13px;
+}
+#adjust {
+  margin-bottom: 22px;
+}
+#tileChooser {
+  display: grid;
+  width: 100%;
+  overflow: auto;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-color: #dbe5eb;
+  border-radius: 5px;
+  margin: 10px auto 8px;
+  min-height: 90px;
+  max-height: 380px;
+  gap: 1px;
+  grid-auto-rows: 1fr;
+}
+#tileChooser button {
+  min-width: 0;
+  min-height: 0;
+  color: white;
+  background: rgba(4, 27, 44, 0.38);
+  border: 1px solid #ffffff70;
+  text-shadow: 0 1px 2px #10242f;
+  font-size: 0.95rem;
+}
+#tileChooser button[data-done="yes"] {
+  background: #0c6d52ad;
+}
+#tileChooser button[data-done="skip"] {
+  background: #925537bf;
+}
+#tileChooser button:hover,
+#tileChooser button[aria-pressed="true"] {
+  background: #0f738ea6;
+  box-shadow: inset 0 0 0 2px #cbfaff;
+}
+#tileChooser.dense button {
+  min-height: 23px;
+  min-width: 20px;
+  font-size: 0.78rem;
+}
+@media (max-height: 900px) and (min-width: 801px) {
+  #pickRef {
+    height: 112px;
+  }
+  #channels {
+    margin: 9px 0;
+    gap: 7px;
+  }
+  #composer textarea {
+    height: 63px;
+  }
+  .spec {
+    margin-top: 10px;
+  }
+  #composer #kinds {
+    margin-bottom: 10px;
+  }
+  #safeFields {
+    padding-block: 4px;
+  }
+  #composer #generate {
+    margin-top: 8px;
+  }
+  .controls#composer {
+    padding-block: 14px;
+  }
+  .mat {
+    max-height: 48vh;
+  }
+}
+@media (max-width: 480px) {
+  .selection .primary,
+  .selection .outline {
+    padding: 0 5px;
+    font-size: 0.895rem;
+    flex: 1;
+    white-space: nowrap;
+  }
+}
+#patches > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+#detailPanel {
+  border-top: 1px solid var(--line);
+  margin: 16px 0 10px;
+}
+#detailPanel .field {
+  font-size: 0.925rem;
+}
+#inputsView {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 17px;
+}
+#inputsView figure {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+#inputsView img {
+  display: block;
+  width: 100%;
+  height: clamp(80px, 18vh, 214px);
+  object-fit: contain;
+  background: #e3ebef;
+  border-radius: 6px;
+}
+#inputsView figcaption {
+  margin-top: 5px;
+  font-size: 0.905rem;
+  color: var(--dim);
+}
+#scopeInfo {
+  color: var(--ink);
+  font-weight: 670;
+  white-space: pre-line;
+}
+#requestInfo {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 18vh;
+  overflow: auto;
+}
+#requestInfo:empty {
+  display: none;
+}
+#approval {
+  max-height: 90vh;
+  overflow: auto;
+}
+#costInfo {
+  font-size: 0.925rem;
+}
+#rawResult {
+  margin-top: 7px;
+}
+#toneControls .row:first-child {
+  margin: 12px 0 3px;
+}
+#toneControls .row:first-child h2 {
+  font-size: 1rem;
+}
+#toneControls {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+#composer .link {
+  margin-top: 9px;
+  font-size: 0.915rem;
+}
+#provenance {
+  font-size: 0.94rem;
+}
+#engineHint {
+  text-align: center;
+}
+#noticeText {
+  white-space: pre-line;
+}
+@media (min-width: 1000px) {
+  .work {
+    position: sticky;
+    top: 12px;
+  }
+  .mat,
+  .printing .mat {
+    height: clamp(380px, 54vh, 840px);
+  }
+  .title {
+    margin: 1.1rem 0;
+  }
+}
+@media (max-width: 800px) {
+  .desk {
+    display: flex;
+  }
+  .controls {
+    padding: 16px;
+  }
+  .work {
+    position: static;
+  }
+  #composer {
+    margin-bottom: 12px;
+  }
+  .top .connection {
+    font-size: 0.875rem;
+  }
+  .footnote {
+    margin-bottom: 0;
+  }
+  .toolbar button {
+    padding-inline: 12px;
+  }
+  #pickRef {
+    height: 174px;
+  }
+  .controls .row {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 620px) {
+  #channels label {
+    font-size: 0.89rem;
+  }
+  .connection {
+    gap: 5px;
+  }
+  .top .row {
+    gap: 8px;
+  }
+  #kinds button {
+    font-size: 0.95rem;
+  }
+  .top nav {
+    justify-content: flex-start;
+    gap: 22px;
+  }
+  .brand img {
+    height: 23px;
+  }
+  .top .brand {
+    max-width: 110px;
+  }
+  .controls {
+    padding: 14px;
+  }
+  .field {
+    margin-top: 11px;
+  }
+  .mat,
+  .printing .mat {
+    height: clamp(240px, 34vh, 430px);
+  }
+  #pickRef {
+    height: 139px;
+  }
+  #thumbs button {
+    width: 98px;
+  }
+  #engineHint {
+    font-size: 0.89rem;
+  }
+  .spec {
+    gap: 10px;
+  }
+  .spec select {
+    padding-left: 8px;
+  }
+  #composer .wide {
+    min-height: 48px;
+  }
+}
+@media (max-width: 360px) {
+  #channels {
+    grid-template-columns: 1fr;
+  }
+  .top .brand {
+    font-size: 0.72rem;
+  }
+  .top .row {
+    gap: 4px;
+  }
+  .top .clear {
+    padding: 0;
+  }
+  .top .connection {
+    font-size: 0.8rem;
+  }
+}

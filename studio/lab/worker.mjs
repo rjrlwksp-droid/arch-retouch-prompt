@@ -126,6 +126,8 @@ async function previews(msg, img) {
     }
   return { list, source: [img.width, img.height] };
 }
+import { applyDetails, compress, describe, extract } from "./detail.mjs";
+import { raster } from "./raster.mjs";
 async function run(msg) {
   const img = await open(msg.file);
   try {
@@ -135,11 +137,55 @@ async function run(msg) {
     grade(src.rgba, msg.values);
     if (msg.op === "master") return { file: await encode(src.w, src.h, src.rgba, true) };
     const plan = layout([src.w, src.h], msg.settings);
+    if (msg.op === "tileInput" || msg.op === "tileResult") {
+      const tile = plan.tiles[msg.index];
+      check(tile, "현재 분할에 포함되지 않은 타일입니다.");
+      const [left, top, right, bottom] = tile.region;
+      const w = right - left,
+        h = bottom - top,
+        base = raster(src, plan)(tile.region, null, true);
+      if (msg.op === "tileInput") {
+        let file = await encode(w, h, asRGBA(base), true);
+        if (file.size > 25 * 1024 * 1024) file = await encode(w, h, asRGBA(base));
+        const ratio = Math.min(0.82, 680 / Math.max(src.w, src.h));
+        const contextPlan = {
+          ...plan,
+          pixels: [Math.max(1, Math.round(src.w * ratio)), Math.max(1, Math.round(src.h * ratio))],
+        };
+        const context = raster(src, contextPlan)([0, 0, ...contextPlan.pixels], null, true);
+        return {
+          file,
+          context: await encode(...contextPlan.pixels, asRGBA(context)),
+          panel: { region: tile.region, pixels: plan.pixels },
+        };
+      }
+      const candidate = await open(msg.candidate);
+      const ratio = candidate.width / candidate.height / (w / h);
+      const canvas = new OffscreenCanvas(w, h),
+        ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(candidate, 0, 0, w, h);
+      candidate.close();
+      const { delta, report } = extract(base, ctx.getImageData(0, 0, w, h).data, tile, plan.pixels);
+      if (Math.abs(1 - ratio) > 0.065) {
+        report.accepted = false;
+        report.reason = "타일의 비율이 달라 제외";
+      }
+      return {
+        delta: await compress(delta),
+        core: tile.core,
+        report,
+        index: msg.index,
+        hash: msg.hash,
+        evidence: msg.evidence,
+      };
+    }
     if (msg.op === "proof") {
       const { read, report } = prepare(src, plan);
       const box = proofBox(plan, msg.point || interestingPoint(src, plan));
       const patch = (rgb) => encode(box[2] - box[0], box[3] - box[1], asRGBA(rgb), true);
-      return { before: await patch(read(box, null, true)), after: await patch(read(box)), box, report };
+      const normal = read(box);
+      const before = await patch(msg.patches?.length ? normal : read(box, null, true));
+      return { before, after: await patch(await applyDetails(normal, box, msg.patches)), box, report };
     }
     check(msg.op === "print", "작업 종류가 잘못됐습니다.");
     const profile = new Uint8Array(
@@ -147,9 +193,17 @@ async function run(msg) {
     );
     check(profile.length === 588, "sRGB 색상 프로필을 읽지 못했습니다.");
     const sha256 = await digest(msg.file);
-    const { files, report } = await printImage(src, plan, profile, (p) => postMessage({ progress: p }));
+    const { files, report, measured } = await printImage(
+      src,
+      plan,
+      profile,
+      (p) => postMessage({ progress: p }),
+      msg.patches,
+    );
     const record = {
-      version: 1,
+      version: 3,
+      ai_tiles: describe(msg.patches || [], measured),
+      generation: msg.generation || null,
       source_sha256: sha256,
       rect: msg.rect,
       adjustments: msg.values,

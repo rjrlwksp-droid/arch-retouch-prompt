@@ -782,7 +782,7 @@ async function showResult() {
           : "결과의 형상과 재료를 직접 확인하세요."),
   );
   list("resultChecks", meta.checks);
-  say("toLab", resultSet.sheet ? "시안표 분리 및 인쇄" : "선택한 결과로 시안·인쇄 열기");
+  say("toLab", resultSet.sheet ? "시안표 분리 및 인쇄" : "선택한 결과로 업스케일 열기");
   if (resultSet.sheet)
     say(
       "reviewNote",

@@ -1,9 +1,15 @@
 ---
 name: arch-retouch-prompt
-description: 아키리터치, 건축 이미지 생성·편집과 프롬프트 작성, 시안표 비교 및 인쇄용 고해상도 타일 확대, CG 티·모형 느낌·과한 얼룩·어색한 빛의 진단 및 보정에 사용한다. 조감도, 건물 투시도, 실내, 야경, 백색 모형과 다이어그램을 다룬다. Create architectural images, draft prompts, compare proofs and plan adaptive tiled prints while preserving design.
+description: 아키리터치, 원본 설계를 유지한 레퍼런스 무드 이식, 건축 이미지 생성·국소 편집과 프롬프트 작성, 저용량 시안 비교와 선택 컷의 AI 타일 보강·인쇄 확대, CG 티·모형 느낌·과도한 얼룩 진단에 사용한다. Transfer light, material response and mood from a reference while preserving architectural geometry. Generate, compare and upscale a selected view for print.
 ---
 
 # 건축 이미지 생성·편집 및 프롬프트
+
+## 원본과 원하는 분위기의 사진을 함께 받으면
+
+먼저 [레퍼런스 무드 이식](references/mood-transfer.md)을 적용한다. 원본이 설계와 카메라의 기준이다. 참고 사진의 빛과 그림자, 시간대와 대기, 색조와 대비, 재료 반응, 실내 조명, 식재 중 사용자가 허용한 단서를 실제 원본의 면에 대응한다. 참고 건물의 매스나 개구부, 장면 고유의 사물은 가져오지 않는다. 원본과 참고를 실제 이미지 입력으로 구분해 연결한다. 미리보기 색 분포는 비교 단서로만 쓴다.
+
+사용자가 무드를 지정하지 않은 국소 수정은 원본의 해당 부위만 다룬다. 사용자가 고른 결과는 같은 작업실에서 바로 확대한다. AI 보강은 승인받은 타일 수만 실행하고, 형상이 맞지 않거나 도구에 실패한 경우 다음 요청까지 중단한다. 일반 확대와 인쇄 파일 제작은 별도로 선택할 수 있다.
 
 ## 실사화의 기본 판단
 

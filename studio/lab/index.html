@@ -5,33 +5,32 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <meta name="referrer" content="no-referrer" />
-    <title>아키리터치 · 시안 보정과 타일 인쇄</title>
+    <title>아키리터치 · 무드 이식과 건축 이미지 생성</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./lab.css" />
+    <link rel="stylesheet" href="./composer.css" />
     <script type="module" src="./lab.mjs"></script>
   </head>
   <body>
     <header>
       <div class="row shell top">
         <a class="brand" href="/" title="작업실로 돌아가기">ARCH RETOUCH</a>
-        <nav aria-label="작업 전환">
-          <a href="#retouch" id="editTab">시안 보정</a><a href="#print" id="printTab">타일 인쇄</a
-          ><a href="/" class="prompts" target="_blank" rel="noopener">생성 문안</a>
-        </nav>
-        <button class="clear" id="guide">사용법</button>
+        <nav aria-label="작업 단계"><a href="#retouch" id="editTab">이미지 생성</a><a href="#print" id="printTab">업스케일 · 출력</a></nav>
+        <div class="row"><button id="engineState" title="연결 상태 확인" class="connection">생성 연결 확인 중</button>
+        <button class="clear" id="guide">사용법</button></div>
       </div>
     </header>
     <main class="shell">
       <div class="row title">
         <div>
           <h1 id="heading">아키리터치</h1>
-          <p id="guideLine">원본에 여러 톤을 적용해 비교하고, 마음에 드는 한 컷을 고르세요.</p>
+          <p id="guideLine">원본의 구도를 유지하고 레퍼런스에서 원하는 분위기만 가져옵니다.</p>
         </div>
         <div class="row toolbar">
           <input type="file" id="images" accept="image/png,image/jpeg,image/webp" multiple hidden />
           <input type="file" id="sheetInput" accept="image/png,image/jpeg,image/webp" hidden />
           <button id="sheet" class="outline">시안표 분리</button>
-          <button id="pick" class="primary"><span class="plus">＋</span> 이미지 열기</button>
+          <button id="pick" class="primary"><span class="plus">＋</span> 원본 열기</button>
         </div>
       </div>
       <div class="desk">
@@ -51,7 +50,7 @@
                   <circle cx="14" cy="19" r="2" />
                   <path d="m27 17 10-11 4 4-10 11-6 2zM34 9l4 4" />
                 </svg>
-                <strong>이미지를 여기에 놓으세요</strong>
+                <strong>기준이 될 건축 이미지를 놓으세요</strong>
                 <span>PNG, JPG, WebP · 한 장 최대 64 MiB</span>
               </button>
               <div id="page" hidden>
@@ -83,14 +82,18 @@
             <div class="under row">
               <span id="status" role="status">파일은 이 기기에서 처리됩니다.</span
               ><button id="zoom" class="text print" disabled>100% 부분 교정</button
-              ><button id="jpg" class="text edit" disabled>선택 시안 JPG</button>
+              ><button id="jpg" class="text edit" disabled>미리보기 JPG</button>
             </div>
           </section>
+          <div class="row selection edit">
+            <button id="master" class="outline" disabled>선택 컷 PNG 저장</button>
+            <button id="use" class="primary" disabled>선택한 컷 업스케일</button>
+          </div>
           <section class="panel gallery">
             <div class="row">
               <h2>시안 <span id="count">0</span></h2>
               <div class="group">
-                <button class="text" id="addLooks" disabled>선택 컷으로 시안 만들기</button
+                <button class="text" id="addLooks" disabled>톤 비교</button
                 ><button id="clear" class="quiet" disabled>비우기</button>
               </div>
             </div>
@@ -99,14 +102,49 @@
             </div>
           </section>
           <div class="footnote">
-            원본은 그대로 유지합니다. 이 탭을 닫기 전에 필요한 파일을 다운로드하세요.
+            <div id="provenance">원본 파일은 유지됩니다. 탭을 닫기 전에 필요한 결과물을 저장하세요.</div><button id="rawResult" class="text" hidden>생성 원본 저장</button>
           </div>
         </div>
         <aside>
+          <section class="panel controls edit" id="composer">
+            <div id="kinds" role="group" aria-label="생성 방식">
+              <button data-kind="mood" aria-pressed="true">무드 이식</button>
+              <button data-kind="edit" aria-pressed="false">리터치</button>
+              <button data-kind="new" aria-pressed="false">새로 생성</button>
+            </div>
+            <div id="moodControls">
+              <div class="row refHeading"><h2>레퍼런스</h2><button class="text" id="clearRef" hidden>삭제</button></div>
+              <input id="reference" type="file" accept="image/jpeg,image/webp,image/png" hidden>
+              <button id="pickRef" aria-label="레퍼런스 열기">
+                <img id="refPhoto" alt="무드 레퍼런스" hidden>
+                <span id="refLabel">분위기를 가져올 사진 추가</span>
+              </button>
+              <div id="swatches" hidden></div>
+              <p id="refNotes" role="status">원본은 왼쪽에, 원하는 분위기의 사진은 여기에 놓으세요.</p>
+              <div id="channels" role="group" aria-label="가져올 무드 요소"></div>
+            </div>
+            <label class="field"><span id="promptLabel">추가 요청</span>
+              <textarea id="sceneText" maxlength="2200" rows="3" placeholder="예시처럼 흐린 저녁빛과 실내 조명만 적용해 줘."></textarea>
+            </label>
+            <details id="safeFields"><summary>보존할 영역과 설계 조건</summary>
+              <p>매스·개구부·입면 모듈·카메라를 고정하고 도로와 주변 건물을 유지합니다.</p>
+              <textarea aria-label="추가 보호 영역" id="safeText" maxlength="700" rows="2" placeholder="예를 들어 우측 인접동, 출입구 간판"></textarea>
+            </details>
+            <div class="pair spec">
+              <label id="strengthField">무드 강도<select id="intensity"><option value="subtle">은은하게</option><option value="balanced" selected>균형 있게</option><option value="strong">뚜렷하게</option></select></label>
+              <label id="ratioField" hidden>화면 비율<select id="aspect"><option>3:2</option><option>16:9</option><option>4:3</option><option>1:1</option><option>2:3</option><option>9:16</option><option>3:4</option></select></label>
+              <label>시안 구성<select id="draftCount"><option value="1">단일 컷</option><option value="2">2안 한 장</option><option value="4">4안 한 장</option><option value="6">6안 한 장</option><option value="9">9안 한 장</option></select></label>
+            </div>
+            <button id="generate" class="primary wide">무드 이식하기</button>
+            <p id="engineHint">실행 전에 이미지와 요청 횟수를 확인합니다.</p>
+              <a class="link prompts" href="/" target="_blank">고급 설정 · 시점과 영역 지정</a>
+          </section>
+
           <div class="panel controls" id="adjust">
             <section class="edit">
+              <details id="toneControls"><summary>미세 보정과 톤 비교</summary>
               <div class="row">
-                <h2>빠른 시안</h2>
+                <h2>톤 비교</h2>
                 <label class="small"
                   >원본 포함
                   <select id="amount" aria-label="만들 시안 수">
@@ -116,18 +154,17 @@
                   </select></label
                 >
               </div>
-              <p>한 장을 열면 가벼운 JPG로 톤을 비교합니다. 인쇄에는 선택한 설정과 원본을 사용합니다.</p>
+              <p>톤 비교는 이미지 생성 없이 노출과 색을 바꿉니다.</p>
               <div class="row blockTitle">
                 <h2>미세 조정</h2>
                 <button id="reset" class="text" disabled>선택 톤으로 복원</button>
               </div>
               <fieldset id="sliders" disabled><legend class="sr">보정값</legend></fieldset>
-              <button id="use" class="primary wide" disabled>선택한 컷 인쇄 준비</button>
-              <button id="master" class="outline wide" disabled>선택 컷 PNG · 디테일 보강</button>
-              <a class="link prompts" href="/" target="_blank" rel="noopener">새 장면 생성 문안 작성</a>
+              </details>
             </section>
             <section class="print">
-              <h2>인쇄 규격</h2>
+              <div class="row"><h2>업스케일 크기</h2><button id="backEdit" class="text">시안으로</button></div>
+              <div class="actions" id="scaleBtns"><button data-scale="2">2배</button><button data-scale="4">4배</button><button data-scale="8">8배</button></div>
               <div class="pair">
                 <label
                   >용지<select id="paper">
@@ -209,7 +246,16 @@
                 </div>
               </dl>
               <p id="warning" role="status"></p>
-              <button class="wide primary" id="run" disabled>인쇄 파일 만들기</button>
+              <section id="detailPanel">
+                <div class="row refHeading"><h2>AI 디테일 보강</h2><button id="tileAll" class="text">전체 선택</button></div>
+                <p id="tileGuide">먼저 건물 일부를 선택해서 결과를 확인하세요.</p>
+                <div id="tileChooser" aria-label="보강할 타일"></div>
+                <div class="row"><button id="tileClear" class="text">선택 해제</button><button id="reviewTile" class="text" disabled>보강 비교</button></div>
+                <label class="field">보강 요청<textarea id="tileText" rows="2" maxlength="500" placeholder="석재 결, 창호 접합부와 잎사귀 질감"></textarea></label>
+                <button id="detail" class="primary wide" disabled>타일 선택</button>
+                <p id="detailSummary" role="status"></p><div id="patches"></div>
+              </section>
+              <button class="wide outline" id="run" disabled>최종 파일 만들기</button>
               <p id="formats">PNG와 PDF · 8비트 sRGB</p>
             </section>
           </div>
@@ -229,15 +275,10 @@
       </div>
       <img id="masterView" alt="보강에 사용할 한 컷" />
       <p id="masterInfo"></p>
-      <p>
-        시안의 보정값을 원본 픽셀에 적용했습니다. 재질을 더 다듬으려면 이 한 컷만 원본 리터치로 보내 수정
-        범위와 보존 조건을 검토하세요.
-      </p>
+      <p>선택한 컷의 원래 해상도에 보정값만 반영합니다.</p>
       <button id="saveMaster" class="outline wide">현재 크기 PNG 저장</button>
-      <button id="refine" class="primary wide">이 컷으로 리터치 문안 검토</button>
-      <p id="detailHelp">
-        이 단계는 같은 기기에서 실행합니다. 이미지를 자동으로 생성하거나 외부로 보내지 않습니다.
-      </p>
+      <button id="refine" class="primary wide">이 컷 업스케일</button>
+      <p id="detailHelp">업스케일에서 원하는 타일만 새로 묘사할 수 있습니다.</p>
     </dialog>
     <dialog id="progress" aria-labelledby="doing">
       <h2 id="doing">이미지 처리 중</h2>
@@ -297,21 +338,23 @@
         <button class="quiet" data-close>닫기</button>
       </div>
       <p>
-        이미지 한 장을 열면 원본과 톤 시안을 한꺼번에 확인할 수 있습니다. 다른 이미지 여러 장을 열면
-        각각의 원본이 들어옵니다.
+        무드 이식에서는 원본과 레퍼런스를 따로 올립니다. 원본의 형상과 카메라를 기준으로 빛, 재질, 색조 등 선택한 요소만 참고합니다. 리터치에서는 바꿀 위치와 내용을, 새로 생성에서는 원하는 공간과 시점을 입력하세요.
       </p>
-      <p>
-        시점과 개구부는 그대로 두고 색과 명암을 보정합니다. 새 장면이나 국소 재생성이 필요하면 생성
-        문안을 준비해 ChatGPT에서 작업하고, 저장한 결과를 이곳에서 여세요.
-      </p>
-      <p>
-        인쇄 탭에서는 이미지의 원하는 부분을 눌러 확대 결과를 대조하세요. 분할선이 없는 한 장의 이미지로
-        합칩니다. 투명한 배경은 흰색에 합성합니다.
-      </p>
+      <p>생성은 로그인한 Codex의 GPT 이미지 도구를 사용합니다. 한 장에 여러 시안을 요청하면 선택할 수 있도록 나눠 보여줍니다. 경계가 맞지 않으면 시안표를 저장하고 시안표 분리에서 직접 조정하세요.</p>
+      <p>시안을 고르고 업스케일로 이동하세요. AI 타일 보강은 선택한 영역마다 별도로 생성됩니다. 각 결과의 형태와 디테일을 검토하고 반영할 타일만 남기세요. 보강이 필요 없으면 바로 파일을 만들 수 있습니다.</p>
+      <p>이미지 원본과 레퍼런스는 승인 후에만 전송됩니다. 사용량은 계정 한도를 따릅니다. 중단해도 시작된 생성은 사용량에 반영될 수 있습니다.</p>
       <p>
         PNG와 TIFF는 그림만 저장합니다. PDF는 설정한 용지 중앙에 그림 전체를 배치합니다. 인쇄할 때는 실제
         크기 또는 100%를 선택하세요.
       </p>
+    </dialog>
+    <dialog id="approval">
+      <div class="row"><h2 id="acceptTitle">작업 확인</h2><button class="quiet" data-close>닫기</button></div>
+      <div id="inputsView"></div><p id="scopeInfo"></p>
+      <p id="requestInfo"></p>
+      <label class="tick" id="requireLocks"><input type="checkbox" id="lockGeometry">형태·개구부·입면·카메라 보존 조건 확인</label>
+      <p id="costInfo"></p>
+      <button id="startAI" class="primary wide">이미지 생성</button>
     </dialog>
     <dialog id="notice">
       <h2 id="noticeLabel">안내</h2>

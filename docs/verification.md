@@ -14,7 +14,7 @@ python -X utf8 scripts/render.py briefs/library.json
 
 ## 재현할 수 있는 검사
 
-Node.js 22 이상에서 `node --test tests/test_print.mjs`를 실행하면 합성 패턴으로 용지 맞춤, 비정수 경계, 타일 누락 및 중복, 확대와 부분 교정의 픽셀 일치, PNG·TIFF·PDF 구조를 확인한다. Python 검사에는 시안표 장수와 실행 승인 연결, 승인 조건 유지, 한 번 실행한 요청의 재사용 거부가 포함된다.
+Node.js 22 이상에서 `node --test tests/test_print.mjs tests/test_detail.mjs`를 실행하면 합성 패턴으로 용지 맞춤, 비정수 경계, 타일 누락 및 중복, 확대와 부분 교정의 픽셀 일치, PNG·TIFF·PDF 구조를 확인한다. 보강 테스트는 동일 결과와 오정렬 거절, 강한 윤곽과 이음선 보호, 행 단위 출력, 포화로 변하지 않는 픽셀 제외와 작업 분리를 검사한다. Python 검사에는 무드 원본과 레퍼런스의 순서 및 해시, 미승인 실행 차단, 한도 조회 실패, 시안표 구성, 한 번 실행한 요청의 재사용 거부가 포함된다.
 
 | 영역 | 확인하는 동작 |
 |---|---|
@@ -28,6 +28,10 @@ Node.js 22 이상에서 `node --test tests/test_print.mjs`를 실행하면 합�
 테스트에는 실사용 계정, 도면, 현장 사진이 필요하지 않다. 테스트용 바이트는 통신과 파일 입출력을 검증하는 고정값이다. 실제 이미지를 생성하지 않는다.
 
 ## 사용자 화면 수동 점검
+
+첫 화면의 예시 건축물과 레퍼런스를 확인한다. 원본을 사용자 파일로 교체하면 예시 레퍼런스가 빠져야 한다. 직접 고른 참고는 유지한다. 레퍼런스가 없거나 선택한 요소가 없으면 실행을 차단한다. 확인창을 닫고 시안을 선택해 업스케일한 뒤, 한 칸만 선택하면 실행 횟수는 1회다. 요청을 취소하고 일반 출력만 확인하면 이미지 사용량을 소모하지 않는다.
+
+고급 설정은 다음 순서로 확인한다.
 
 1. 새 장면에 ‘중정 도서관 로비의 흰 석재 계단’을 적고 빛 3안을 선택한다. 공통 문장이 같고 빛의 묘사만 달라야 한다.
 2. 비교를 끈 뒤 컷을 추가하고 한 컷을 비워 둔다. 다른 컷도 생성할 수 없어야 한다.
@@ -47,4 +51,4 @@ Node.js 22 이상에서 `node --test tests/test_print.mjs`를 실행하면 합�
 python -m PyInstaller --onefile --windowed --name ArchRetouch --icon studio/ArchRetouch.ico --add-data "studio:studio" --add-data "references/gongnyang:references/gongnyang" --add-data "CONTRIBUTORS.md:." ArchRetouch.pyw
 ```
 
-실행 파일에는 Codex CLI나 계정 자격 증명이 포함되지 않는다. 로그인 상태 확인은 별도의 `python -X utf8 scripts/render.py --check` 명령 또는 화면의 **연결 확인**을 누를 때 이뤄진다. 사용자의 실제 이미지 도구 이용 가능 여부는 요청 전에는 확정할 수 없다.
+실행 파일에는 Codex CLI나 계정 자격 증명이 포함되지 않는다. 작업실은 처음 열릴 때 로그인 상태를 확인한다. 별도의 `python -X utf8 scripts/render.py --check` 명령으로도 확인할 수 있다. 사용자의 실제 이미지 도구 이용 가능 여부는 요청 전에는 확정할 수 없다.

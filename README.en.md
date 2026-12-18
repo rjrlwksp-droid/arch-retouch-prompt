@@ -2,15 +2,19 @@
 
 [한국어](README.md)
 
-This skill diagnoses architectural renders, interiors, aerial views, night scenes, and diagrams, then produces retouch prompts that preserve the underlying design. It helps architects and designers refine light, materials, grounding, and weathering while keeping massing, openings, facade elements, and viewpoint intact.
+**Give an architectural view the mood of another photograph.** The original sets the massing, openings, facade rhythm and viewpoint. Choose the reference qualities to transfer, compare generated proofs, then upscale one selected view for print.
 
 Arch Retouch Studio turns a short brief into a shot-specific prompt and three visual checks. The Korean-language studio and the compiler work locally. Actual image creation is optional and uses the built-in GPT image tool through a locally installed [Codex CLI](https://developers.openai.com/codex/cli/) signed in with ChatGPT.
 
-![Studio showing the same lobby brief with three lighting treatments](docs/studio.png)
+| Source design | Mood reference | Result |
+|---|---|---|
+| ![Limestone courtyard](studio/lab/courtyard.webp) | ![Round pavilion at dusk](studio/lab/twilight.webp) | ![Courtyard at dusk](docs/mood-result.webp) |
+
+These are fictional scenes. The [comparison view](docs/studio.png) lets you check the roofline, openings and perspective before approving the edit.
 
 ## Run the studio
 
-For existing images, open **시안·인쇄**. Compare up to ten lightweight treatments, then apply the chosen settings to the source pixels and export a lossless sRGB PNG, TIFF or a PDF on a physical page. The browser computes tile rows and columns independently from the fitted image and processing limit. [Proof sheet and printing notes in Korean](references/tile-print.md) cover margins and the 100% crop. These operations run on the device. Requesting a new AI proof sheet is a separate, confirmed generation.
+Start with **무드 이식** for [reference-guided editing](references/mood-transfer.md), **리터치** for a single-image edit, or **새로 생성** for a new view. Choose the reference channels, review the attached images and approve one image or one contact sheet. Select a result, then click **선택한 컷 업스케일**. The browser computes tile rows and columns independently from the fitted image and processing limit. Each selected AI tile requests one additional generation. You can exclude a result before export. Ordinary resizing, tone previews and print assembly run locally. See the [print guide](references/tile-print.md) for details.
 
 Open [ArchRetouch.pyw](ArchRetouch.pyw) with Python 3.10+ on Windows, or run the first command below. Prompt drafting needs no third-party packages. The studio listens on the loopback interface only.
 
@@ -24,7 +28,7 @@ python -X utf8 scripts/render.py briefs/library.json
 
 The compiler accepts Korean and common English cues. The generated architectural direction is in Korean. The commands above send no image requests. Select the final confirmation in Studio, or add `--run --out runs/library-01` to the last command to submit an actual generation. The selected prompts and attachments are sent using the signed-in account and may consume its usage allowance. API key authentication is rejected.
 
-Studio saves the original returned bytes to an ArchRetouch directory under your home folder. It records dimensions and review checks. When a shot fails, subsequent shots stop. There is no application-level retry. Selection rectangles describe relative positions. They cannot guarantee pixel-accurate preservation.
+Save the generated original and finished print before you close the tab. The print record includes dimensions, input fingerprints and the number of pixels actually changed by each accepted tile. A failed request stops the sequence. There is no application-level retry. High-level edit instructions and selection rectangles cannot guarantee pixel-accurate preservation.
 
 Explore the [six briefs](briefs), [compiler and runner guide](references/generator.md), [verification notes](docs/verification.md), and [contributor credits](CONTRIBUTORS.md). Palette sets and selected photographic phrases are adapted from [@gongnyang's prompt kit](https://github.com/gongnyang/gongnyang-prompt-kit) with its [MIT notice](references/gongnyang/LICENSE).
 

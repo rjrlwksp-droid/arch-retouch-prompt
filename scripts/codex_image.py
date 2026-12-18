@@ -39,6 +39,10 @@ SERVER_FLAGS = [
     "multi_agent",
     "--disable",
     "multi_agent_v2",
+    "--enable",
+    "image_generation",
+    "-c",
+    "mcp_servers={}",
     "-c",
     'web_search="disabled"',
     "-c",
@@ -69,6 +73,28 @@ class GenerationError(RuntimeError):
     pass
 
 
+def included_usage(snapshot, limit=95):
+    """Fail closed before a turn. This cannot reserve usage against other open clients."""
+    if not isinstance(snapshot, dict) or not isinstance(snapshot.get("primary"), dict):
+        raise GenerationError("남은 구독 한도를 조회하지 못해 생성을 중지했습니다.")
+    if snapshot.get("spendControlReached") or snapshot.get("rateLimitReachedType"):
+        raise GenerationError("계정 사용 한도에 도달해 생성을 중지했습니다.")
+    values = []
+    for key in ("primary", "secondary"):
+        info = snapshot.get(key)
+        if info is None:
+            continue
+        percent = info.get("usedPercent") if isinstance(info, dict) else None
+        if type(percent) not in (int, float) or not (0 <= percent <= 100):
+            raise GenerationError("구독 사용량을 확인할 수 없어 생성을 중지했습니다.")
+        values.append(percent)
+    if max(values) >= limit:
+        raise GenerationError(
+            f"구독 사용량이 {limit}% 이상이라 추가 크레딧을 보호하기 위해 중지했습니다."
+        )
+    return max(values)
+
+
 def codex_command():
     """Prefer the signed native executable or the npm entry point, never cmd /c or a shell."""
     if os.name == "nt":
@@ -76,7 +102,9 @@ def codex_command():
         if npm:
             home = Path(npm).resolve().parent / "node_modules" / "@openai" / "codex"
             for folder in (home / "node_modules" / "@openai", home.parent):
-                for exe in folder.glob("codex-win32-*/vendor/*-pc-windows-msvc/bin/codex.exe"):
+                for exe in folder.glob(
+                    "codex-win32-*/vendor/*-pc-windows-msvc/bin/codex.exe"
+                ):
                     if exe.is_file():
                         return [str(exe)]
             js, node = home / "bin" / "codex.js", shutil.which("node.exe")
@@ -91,7 +119,12 @@ def codex_command():
 def failure(info):
     """Never forward protocol payloads, local paths, auth details or model messages to a page."""
     text = str(info).lower()[:2000]
-    if "429" in text or "rate_limit" in text or "rate limit" in text or "usagelimit" in text:
+    if (
+        "429" in text
+        or "rate_limit" in text
+        or "rate limit" in text
+        or "usagelimit" in text
+    ):
         return GenerationError("이미지 생성 사용 한도로 중단했습니다.")
     if any(word in text for word in ("login", "auth", "unauthorized", "401")):
         return GenerationError("Codex의 ChatGPT 로그인을 확인할 수 없어 중단했습니다.")
@@ -113,7 +146,17 @@ class Client:
 
     def __enter__(self):
         env = os.environ.copy()
-        for key in ("OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL", "OPENAI_ORG_ID"):
+        for key in (
+            "OPENAI_API_KEY",
+            "CODEX_API_KEY",
+            "OPENAI_BASE_URL",
+            "OPENAI_ORG_ID",
+            "CODEX_THREAD_ID",
+            "CODEX_SESSION_ID",
+            "CODEX_APP_TOOLS_PIPE_PATH",
+            "CODEX_INTERNAL_ORIGINATOR_OVERRIDE",
+            "CODEX_TOOL_CALL_ID",
+        ):
             env.pop(key, None)
         try:
             self.proc = subprocess.Popen(
@@ -177,14 +220,18 @@ class Client:
         if item is None:
             raise GenerationError("Codex 연결이 종료되어 중단했습니다.")
         if "id" in item and "method" in item:
-            raise GenerationError("별도의 도구 또는 승인이 요청되어 생성을 중단했습니다.")
+            raise GenerationError(
+                "별도의 도구 또는 승인이 요청되어 생성을 중단했습니다."
+            )
         if item.get("method") == "error":
             raise failure(item.get("params"))
         return item
 
     def _write(self, data):
         try:
-            self.proc.stdin.write(json.dumps(data, ensure_ascii=False).encode("utf-8") + b"\n")
+            self.proc.stdin.write(
+                json.dumps(data, ensure_ascii=False).encode("utf-8") + b"\n"
+            )
             self.proc.stdin.flush()
         except OSError:
             raise GenerationError("Codex 연결을 사용할 수 없습니다.") from None
@@ -195,37 +242,66 @@ class Client:
         while True:
             msg = self._next()
             if "id" in msg:
-                if msg["id"] != self.serial or "error" in msg or not isinstance(msg.get("result"), dict):
+                if (
+                    msg["id"] != self.serial
+                    or "error" in msg
+                    or not isinstance(msg.get("result"), dict)
+                ):
                     raise failure(msg.get("error"))
                 return msg["result"]
             # A notification can race the response to turn/start.
-            if msg.get("method") in ("item/started", "item/completed", "turn/completed"):
+            if msg.get("method") in (
+                "item/started",
+                "item/completed",
+                "turn/completed",
+            ):
                 self.waiting.append(msg)
 
     def connect(self):
         init = self.call(
             "initialize",
-            {"clientInfo": {"name": "arch_retouch", "title": "Arch Retouch", "version": "2.0.0"}},
+            {
+                "clientInfo": {
+                    "name": "arch_retouch",
+                    "title": "Arch Retouch",
+                    "version": "3.0.0",
+                }
+            },
         )
         self._write({"method": "initialized", "params": {}})
         home = init.get("codexHome")
         if not isinstance(home, str) or not Path(home).is_absolute():
             raise GenerationError("Codex 저장 경로를 확인할 수 없습니다.")
         self.home = Path(home).resolve()
-        self.version = (re.search(r"\d+\.\d+\.\d+", init.get("userAgent") or "") or ["unknown"])[0]
+        self.version = (
+            re.search(r"\d+\.\d+\.\d+", init.get("userAgent") or "") or ["unknown"]
+        )[0]
         account = self.call("account/read", {"refreshToken": False}).get("account")
         if not isinstance(account, dict) or account.get("type") != "chatgpt":
             raise GenerationError("Codex에서 ChatGPT로 로그인한 계정이 필요합니다.")
+        self.account_pin = hashlib.sha256(
+            str(account.get("email", "")).strip().lower().encode()
+        ).hexdigest()
+        self.plan_type = account.get("planType")
 
     def image(self, body, inputs, edit):
-        self.input_hashes = [hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in inputs]
+        if getattr(self, "plan_type", None) in ("pro", "promax", "plus"):
+            self.used_percent = included_usage(
+                self.call("account/rateLimits/read", {}).get("rateLimits")
+            )
+        self.input_hashes = [
+            hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in inputs
+        ]
         self.input_evidence = "attachment_order_only" if inputs else "no_reference"
         instructions = INSTRUCTION
         if inputs:
             instructions += (
                 "\nThese local images are also attached in display order. Use all of the following "
-                "local paths as referenced_image_paths in this exact order. Do not swap the inputs "
-                "or substitute an earlier image.\n" + json.dumps([Path(p).name for p in inputs])
+                "absolute local paths as referenced_image_paths in this exact order. Do not swap, "
+                "omit or replace any input. All images have already been supplied visually.\n"
+                + json.dumps(
+                    [str(Path(p).resolve()) for p in inputs], ensure_ascii=False
+                )
             )
         response = self.call(
             "thread/start",
@@ -235,6 +311,7 @@ class Client:
                 "approvalPolicy": "never",
                 "sandbox": "read-only",
                 "modelProvider": "openai",
+                "allowProviderModelFallback": False,
                 "developerInstructions": instructions,
                 "config": {
                     "web_search": "disabled",
@@ -252,7 +329,9 @@ class Client:
         ):
             raise GenerationError("읽기 전용 실행 조건이 일치하지 않아 중단했습니다.")
         thread = response.get("thread", {}).get("id")
-        if not isinstance(thread, str) or not re.fullmatch(r"[0-9a-fA-F-]{32,40}", thread):
+        if not isinstance(thread, str) or not re.fullmatch(
+            r"[0-9a-fA-F-]{32,40}", thread
+        ):
             raise GenerationError("Codex 작업 식별자를 확인할 수 없습니다.")
         prompt = (
             (
@@ -265,7 +344,11 @@ class Client:
         )
         content = [{"type": "text", "text": prompt}]
         content.extend({"type": "localImage", "path": str(path)} for path in inputs)
-        turn = self.call("turn/start", {"threadId": thread, "input": content}).get("turn", {}).get("id")
+        turn = (
+            self.call("turn/start", {"threadId": thread, "input": content})
+            .get("turn", {})
+            .get("id")
+        )
         if not isinstance(turn, str) or not turn:
             raise GenerationError("이미지 작업을 시작할 수 없습니다.")
         return self.collect(thread, turn)
@@ -283,19 +366,47 @@ class Client:
                     raise failure(state.get("error"))
                 if not done:
                     raise GenerationError("이미지 결과 없이 작업이 끝났습니다.")
+                if (
+                    done.get("fileId")
+                    and not done.get("result")
+                    and not done.get("savedPath")
+                ):
+                    response = self.call(
+                        "thread/image/read",
+                        {
+                            "threadId": thread,
+                            "turnId": turn,
+                            "itemId": done["id"],
+                            "index": 0,
+                        },
+                    )
+                    done = dict(done, result=response.get("result"))
                 return self.read_image(done, thread)
-            if params.get("turnId") != turn or method not in ("item/started", "item/completed"):
+            if params.get("turnId") != turn or method not in (
+                "item/started",
+                "item/completed",
+            ):
                 continue
             item = params.get("item") or {}
             if item.get("type") in BAD_ITEMS:
                 raise GenerationError("이미지 이외의 도구가 요청되어 중단했습니다.")
             if item.get("type") != "imageGeneration":
                 continue
-            if not item.get("id") or (started and started != item["id"]) or done is not None:
-                raise GenerationError("한 컷에 복수의 생성 작업이 감지되어 중단했습니다.")
+            if (
+                not item.get("id")
+                or (started and started != item["id"])
+                or done is not None
+            ):
+                raise GenerationError(
+                    "한 컷에 복수의 생성 작업이 감지되어 중단했습니다."
+                )
             started = item["id"]
             if method == "item/completed":
-                if item.get("failure") or item.get("status") not in {"completed", "succeeded", "success"}:
+                if item.get("failure") or item.get("status") not in {
+                    "completed",
+                    "succeeded",
+                    "success",
+                }:
                     raise failure(item.get("failure"))
                 done = item
 
@@ -307,7 +418,9 @@ class Client:
                 or not all(isinstance(x, dict) for x in observed)
                 or [x.get("sha256") for x in observed] != self.input_hashes
             ):
-                raise GenerationError("실제 사용한 이미지 또는 순서가 승인한 첨부와 달라 중단했습니다.")
+                raise GenerationError(
+                    "실제 사용한 이미지 또는 순서가 승인한 첨부와 달라 중단했습니다."
+                )
             self.input_evidence = "tool_hashes_match"
         saved = item.get("savedPath")
         if saved:
@@ -322,7 +435,9 @@ class Client:
                 or not path.is_file()
                 or path.stat().st_size > MAX_RESULT
             ):
-                raise GenerationError("현재 작업에 귀속된 이미지 파일을 확인할 수 없습니다.")
+                raise GenerationError(
+                    "현재 작업에 귀속된 이미지 파일을 확인할 수 없습니다."
+                )
             return path.read_bytes()
         encoded = item.get("result")
         if isinstance(encoded, str) and 0 < len(encoded) < MAX_EVENT:
@@ -330,4 +445,6 @@ class Client:
                 return base64.b64decode(encoded, validate=True)
             except (binascii.Error, ValueError):
                 pass
-        raise GenerationError("이미지 본문이나 현재 작업의 저장 경로가 없어 중단했습니다.")
+        raise GenerationError(
+            "이미지 본문이나 현재 작업의 저장 경로가 없어 중단했습니다."
+        )
