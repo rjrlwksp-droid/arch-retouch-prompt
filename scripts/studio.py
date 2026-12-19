@@ -42,7 +42,6 @@ for name in (
     "texture",
     "files",
     "process",
-    "channel",
     "engine",
     "reference",
     "detail",
@@ -345,7 +344,16 @@ def main():
         action="store_true",
         help="verify bundled assets and a local brief, then exit",
     )
+    p.add_argument(
+        "--check-codex", action="store_true",
+        help="check the current local ChatGPT sign-in without starting an image request",
+    )
     args = p.parse_args()
+    if args.check_codex:
+        try:
+            return 0 if render.probe() else 4
+        except (render.ERROR, OSError, TimeoutError):
+            return 4
     with Studio() as server:
         if args.self_check:
             for file, _ in PUBLIC.values():
@@ -357,11 +365,13 @@ def main():
             shot = demo["plan"]["shots"][0]
             return 0 if (shot["scene"], shot["look"]) == ("interior", "night") else 3
         server.timeout = 1
-        if args.no_browser or not webbrowser.open_new_tab(
-            server.url.replace("/#", "/lab/#")
-        ):
-            if sys.stdout is not None:
-                print(server.url, flush=True)
+        start_url = server.url.replace("/#", "/lab/#")
+        if args.no_browser or not webbrowser.open_new_tab(start_url):
+            if sys.stdout is None:
+                if not args.no_browser:
+                    raise RuntimeError("기본 웹 브라우저를 지정한 뒤 다시 실행해 주세요.")
+                return 5
+            print(start_url, flush=True)
         try:
             while not server.closed and (
                 server.turn.locked() or time.monotonic() - server.activity < 1800

@@ -1,5 +1,5 @@
 import { mount } from "./workbench.mjs";
-if (/^#[a-f0-9]{64}$/.test(location.hash) && !document.body.dataset.online) {
+if (/^#[a-f0-9]{64}$/.test(location.hash)) {
   sessionStorage.setItem("arch-key", location.hash.slice(1));
   history.replaceState(null, "", location.pathname + "#retouch");
 }
@@ -890,48 +890,10 @@ async function start() {
   }
 }
 const advancedLink = document.querySelector(".prompts");
-if (!document.body.dataset.online) {
-  advancedLink.onclick = (e) => {
-    e.preventDefault();
-    const url = new URL("/", location.href);
-    url.hash = sessionStorage.getItem("arch-key") || "";
-    window.open(url.href, "_blank", "noopener");
-  };
-} else {
-  const dialog = document.createElement("dialog");
-  dialog.id = "advancedView";
-  document.body.append(dialog);
-  const frame = document.createElement("iframe");
-  frame.title = "시점과 영역 지정";
-  const bar = document.createElement("div");
-  bar.className = "row";
-  const close = document.createElement("button");
-  close.className = "text";
-  close.textContent = "작업실로 돌아가기";
-  close.onclick = () => dialog.close();
-  bar.append("아키리터치 · 고급 설정", close);
-  dialog.append(bar, frame);
-  advancedLink.onclick = (e) => {
-    e.preventDefault();
-    if (!frame.hasAttribute("src")) frame.src = advancedLink.href;
-    dialog.showModal();
-  };
-  addEventListener("message", async (e) => {
-    if (
-      e.origin !== location.origin ||
-      e.source !== frame.contentWindow ||
-      e.data?.type !== "approved-result" ||
-      !(e.data.output?.file instanceof File)
-    )
-      return;
-    if (active || bench.busy() || cards.length + (e.data.output.sheet?.count || 1) > countLimit) return;
-    dialog.close();
-    try {
-      await receive(e.data.output, null, "고급 시안");
-      location.hash = "retouch";
-    } catch (err) {
-      handle(err);
-    }
-  });
-}
+advancedLink.onclick = (e) => {
+  e.preventDefault();
+  const url = new URL("/", location.href);
+  url.hash = sessionStorage.getItem("arch-key") || "";
+  window.open(url.href, "_blank", "noopener");
+};
 start();

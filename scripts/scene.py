@@ -4,11 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
-import json
 import math
-import re
-import secrets
-import sys
 import tempfile
 from dataclasses import replace
 from pathlib import Path
@@ -221,8 +217,13 @@ def compose(req, files):
     return body + "\n" + arrangement, sheet, kind != "new"
 
 
-def run(req, *, factory=render.provider.Client, pin=None):
+def run(req, *, factory=render.provider.Client):
     require(isinstance(req, dict))
+    allowed = {
+        "kind", "images", "approved", "count", "prompt", "protected", "locks",
+        "analysis", "channels", "strength", "panel", "ratio", "brief", "shot",
+    }
+    require(req.keys() <= allowed, "지원하지 않는 작업 설정입니다.")
     files = assets(req)
     body, sheet, edit = compose(req, files)
     with tempfile.TemporaryDirectory(prefix="arch-frame-") as folder:
@@ -232,12 +233,6 @@ def run(req, *, factory=render.provider.Client, pin=None):
             p.write_bytes(info["blob"])
             paths.append(p)
         with factory(folder) as client:
-            if pin is not None:
-                require(
-                    secrets.compare_digest(pin, client.account_pin)
-                    and client.plan_type in ("pro", "promax"),
-                    "연결한 Pro 계정이 달라 생성을 중지했습니다.",
-                )
             blob = client.image(body, paths, edit)
             evidence = client.input_evidence
     ext, size = render.image_info(blob)
@@ -252,53 +247,3 @@ def run(req, *, factory=render.provider.Client, pin=None):
         kind=req["kind"],
         usageBefore=getattr(client, "used_percent", None),
     )
-
-
-def main():
-    """Private pipe from the local workstation. Untrusted input cannot choose a provider, command or path."""
-    try:
-        payload = sys.stdin.buffer.read(70 * 1024 * 1024 + 1)
-        require(len(payload) <= 70 * 1024 * 1024)
-        data = json.loads(
-            payload,
-            object_pairs_hook=render.g.v.unique_object,
-            parse_constant=render.g.v.reject_constant,
-        )
-        pin = data.get("accountPin")
-        require(isinstance(pin, str) and re.fullmatch("[0-9a-f]{64}", pin))
-        if data.get("probe") is True:
-            with (
-                tempfile.TemporaryDirectory(prefix="arch-check-") as folder,
-                render.provider.Client(folder, timeout=20) as client,
-            ):
-                result = dict(
-                    connected=secrets.compare_digest(pin, client.account_pin)
-                    and client.plan_type in ("pro", "promax")
-                )
-                if result["connected"]:
-                    meter = (
-                        client.call("account/rateLimits/read", {}).get("rateLimits")
-                        or {}
-                    )
-                    result["used"] = (meter.get("primary") or {}).get("usedPercent")
-        else:
-            result = run(data["job"], pin=pin)
-    except Error as exc:
-        result = {"error": str(exc)[:165]}
-    except (
-        ValueError,
-        TypeError,
-        KeyError,
-        AttributeError,
-        RecursionError,
-        OSError,
-        render.g.BriefError,
-    ):
-        result = {
-            "error": "요청 조건과 이미지를 확인하세요. 자동 재시도하지 않았습니다."
-        }
-    sys.stdout.buffer.write(json.dumps(result, ensure_ascii=False).encode("utf8"))
-
-
-if __name__ == "__main__":
-    main()

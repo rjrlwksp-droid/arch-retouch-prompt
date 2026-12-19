@@ -2,6 +2,8 @@
 
 [English](README.en.md)
 
+**[Windows 64비트 실행기 다운로드](https://github.com/rjrlwksp-droid/arch-retouch-prompt/releases/latest/download/ArchRetouch.exe)** · [릴리스와 SHA-256 확인](https://github.com/rjrlwksp-droid/arch-retouch-prompt/releases/latest)
+
 **건축 원본에 원하는 사진의 빛과 분위기를 옮기고, 고른 시안만 인쇄 크기로 키웁니다.** 원본의 매스와 창 배열, 입면과 시점을 기준으로 삼습니다. 레퍼런스에서 빛·공기감·색조·재료·실내 조명·식재를 따로 선택할 수 있습니다.
 
 | 건축 원본 | 무드 레퍼런스 | 무드 이식 결과 |
@@ -10,21 +12,31 @@
 
 세 이미지는 모두 가상 장면입니다. 원형 벽돌집의 황혼과 따뜻한 조명이 원본 중정의 석재와 유리에서 어떻게 보이는지 비교해 보세요. [작업 화면](docs/studio.png)에서 원본과 결과를 겹쳐 볼 수 있습니다.
 
-## 처음 실행하기
+## 내 PC에서 실행하기
+
+1. 이 PC에서 Codex에 **본인 ChatGPT 계정**으로 로그인하세요. 이미 로그인했다면 바로 다음 단계로 가세요.
+2. 위의 **ArchRetouch.exe**를 더블클릭하세요. Python 설치 없이 기본 브라우저에 작업실이 열립니다. 실행 파일은 코드 서명되지 않았습니다. [검증 안내](docs/verification.md)에서 파일 해시를 대조할 수 있습니다.
+3. 우측 상단에 **이 PC의 Codex 연결됨**이 표시되면 준비가 끝납니다. **Codex 연결 안내**가 보이면 클릭해 설치 또는 로그인 상태를 확인하세요. 자동 감지가 안 되면 [Codex CLI](https://developers.openai.com/codex/cli/)를 설치하고 `codex login`으로 로그인한 뒤 실행기를 다시 여세요.
+
+작업실은 이 PC의 임시 주소 `127.0.0.1`에서만 열립니다. API 키 입력이나 별도 서비스 가입은 필요하지 않습니다. 생성과 AI 타일 보강을 승인하면 요청과 선택한 자료를 이 PC의 Codex가 OpenAI에 전송합니다. 본인 계정에서 사용할 수 있는 이미지 도구와 사용 한도가 적용됩니다. 파일을 직접 연 뒤 일반 확대와 출력만 이용할 때는 생성 요청이 없습니다.
+
+## 무드 이식부터 인쇄까지
 
 작업실에서 **무드 이식**, **리터치**, **새로 생성**을 선택할 수 있습니다. 시안표 한 장에 여러 안을 요청하면 작업실에서 각 칸을 나눠 보여 줍니다. 일반 톤 비교와 인쇄 파일 생성은 이 기기에서 처리합니다.
-
-저장소를 내려받아 압축을 풀고 Python 3.10 이상으로 [ArchRetouch.pyw](ArchRetouch.pyw)를 열거나 아래 명령을 실행하세요. 스튜디오는 내 PC에서만 열립니다. 문안을 만드는 데 추가 패키지나 로그인은 필요하지 않습니다.
-
-```sh
-python -X utf8 scripts/studio.py
-```
 
 1. **원본 열기**로 설계 이미지를 고르고 오른쪽에 분위기를 가져올 사진을 넣습니다. [무드 이식 안내](references/mood-transfer.md)를 따라 바꿀 요소와 보호 구역을 지정합니다.
 2. 시안 구성을 고른 뒤 **무드 이식하기**를 누릅니다. 두 이미지의 역할, 설계 보존 조건, 실행 횟수를 확인합니다. **원본 비교**에서 지붕선·개구부·카메라와 바뀐 빛을 대조합니다.
 3. 시안을 고르고 **선택한 컷 업스케일**을 누릅니다. 인쇄 크기와 이미지 비율에 따라 격자가 달라집니다. AI 보강은 선택한 타일마다 한 번 생성하며, 개별적으로 제외할 수 있습니다. [100% 부분 교정과 PNG·TIFF·PDF 출력](references/tile-print.md)을 확인하세요.
 
-실제 생성에는 [Codex CLI](https://developers.openai.com/codex/cli/)와 ChatGPT 로그인, 내장 이미지 도구를 사용할 수 있는 환경이 필요합니다. 이 로컬 배포본은 API 키를 받지 않습니다. 선택한 요청과 이미지가 생성 도구에 전달되며 [계정 사용량](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits)에 반영됩니다. 일반 확대와 최종 합성에는 추가 생성 요청이 없습니다. 탭을 닫기 전에 생성 원본과 완성 파일을 저장하세요. 여러 시점과 문안 검수는 **고급 설정**에서 할 수 있습니다.
+탭을 닫기 전에 생성 원본과 완성 파일을 저장하세요. 여러 시점과 문안 검수는 **고급 설정**에서 할 수 있습니다. [계정 사용량 안내](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits)
+
+### 소스에서 실행하기
+
+Windows에서는 Python 3.10 이상으로 [ArchRetouch.pyw](ArchRetouch.pyw)를 열 수 있습니다. macOS와 Linux를 포함해 저장소 루트에서 다음 명령으로도 실행됩니다. 문안 작성에는 추가 패키지나 로그인이 필요하지 않습니다.
+
+```sh
+python -X utf8 scripts/studio.py
+```
 
 ### 명령행에서도 바로 쓰기
 

@@ -112,17 +112,31 @@ export function mount(ui) {
       },
     };
   }
-  async function health() {
+  async function health(showResult = false) {
     if (refreshing || working) return;
     refreshing = true;
+    const state = $("engineState");
+    state.disabled = true;
+    label("engineState", "Codex 확인 중");
     try {
-      const r = await connection();
-      $("engineState").dataset.ready = r.online ? "yes" : "no";
-      label("engineState", r.online ? (r.busy ? "Codex 작업 중" : "Codex 연결됨") : "연결 PC 오프라인");
-    } catch {
-      $("engineState").dataset.ready = "no";
-      label("engineState", "연결 확인");
+      const { version } = await connection();
+      state.dataset.ready = "yes";
+      label("engineState", "이 PC의 Codex 연결됨");
+      state.title = "Codex " + version + " · 로그인 다시 확인";
+      if (showResult) {
+        label("connectionReport", "Codex " + version + "에서 ChatGPT 로그인을 확인했습니다. 이미지 요청은 보내지 않았습니다.");
+        $("connectionHelp").showModal();
+      }
+    } catch (error) {
+      state.dataset.ready = "no";
+      label("engineState", "Codex 연결 안내");
+      state.title = "이 PC의 설치와 로그인 확인";
+      label("connectionReport", error?.name === "TypeError"
+        ? "로컬 작업실이 닫혔습니다. 실행기를 다시 열어 주세요."
+        : error.message);
+      if (showResult) $("connectionHelp").showModal();
     } finally {
+      state.disabled = false;
       refreshing = false;
     }
   }
@@ -327,11 +341,7 @@ export function mount(ui) {
     );
     label(
       "costInfo",
-      "ChatGPT와 Codex의 공유 사용량에 반영됩니다. " +
-        (document.body.dataset.online
-          ? "연결 PC에서 매번 확인 후 95% 이상이면 다음 요청을 멈춥니다. "
-          : "") +
-        "진행 중인 요청에는 사용량이 부과될 수 있습니다.",
+      "이 PC에서 로그인한 Codex로 선택한 자료를 보냅니다. 시작된 작업은 취소해도 본인 계정의 사용량에 반영될 수 있습니다.",
     );
     label("startAI", "GPT 이미지 " + requests + "회 실행");
     $("startAI").onclick = () => {
@@ -557,7 +567,11 @@ export function mount(ui) {
         if (type === "drop") guarded(setRef)(e.dataTransfer.files[0]);
       });
     click("clearRef", removeRef);
-    click("engineState", health);
+    click("engineState", () => health(true));
+    click("probeAgain", () => {
+      $("connectionHelp").close();
+      health(true);
+    });
     click("generate", guarded(generate));
     $("draftCount").onchange = updatePromptNote;
     $("tileChooser").addEventListener("keydown", (e) => {
@@ -596,9 +610,6 @@ export function mount(ui) {
     click("backEdit", () => (location.hash = "retouch"));
     setKind(kind);
     health();
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && document.body.dataset.online) health();
-    });
   }
   setup();
   return {

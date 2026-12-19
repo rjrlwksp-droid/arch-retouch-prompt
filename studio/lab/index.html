@@ -332,6 +332,17 @@
       <p id="sliceInfo"></p>
       <button id="separate" class="primary wide">시안에 추가</button>
     </dialog>
+    <dialog id="connectionHelp" aria-labelledby="connectionHeading">
+      <div class="row">
+        <h2 id="connectionHeading">이 PC의 Codex</h2>
+        <button class="quiet" data-close>닫기</button>
+      </div>
+      <p id="connectionReport" role="status"></p>
+      <p>이미지 생성과 AI 타일 보강에는 이 PC에 설치하고 본인 ChatGPT 계정으로 로그인한 Codex가 필요합니다. 사용할 수 있는 이미지 도구와 한도는 계정에 따라 달라집니다.</p>
+      <p>연결되지 않으면 <a href="https://developers.openai.com/codex/cli/" target="_blank" rel="noopener noreferrer">Codex 설치 안내</a>를 확인하세요. 터미널에서 <code>codex login</code>으로 로그인한 뒤 아래 버튼으로 다시 확인하세요. 새로 설치했다면 실행기를 한 번 닫고 다시 열어 주세요.</p>
+      <p>일반 확대와 인쇄 파일 만들기는 로그인 없이도 사용할 수 있습니다.</p>
+      <button id="probeAgain" class="primary wide">로그인 다시 확인</button>
+    </dialog>
     <dialog id="help">
       <div class="row">
         <h2>작업실 사용법</h2>
@@ -340,7 +351,7 @@
       <p>
         무드 이식에서는 원본과 레퍼런스를 따로 올립니다. 원본의 형상과 카메라를 기준으로 빛, 재질, 색조 등 선택한 요소만 참고합니다. 리터치에서는 바꿀 위치와 내용을, 새로 생성에서는 원하는 공간과 시점을 입력하세요.
       </p>
-      <p>생성은 로그인한 Codex의 GPT 이미지 도구를 사용합니다. 한 장에 여러 시안을 요청하면 선택할 수 있도록 나눠 보여줍니다. 경계가 맞지 않으면 시안표를 저장하고 시안표 분리에서 직접 조정하세요.</p>
+      <p>생성은 이 PC에서 본인 계정으로 로그인한 Codex의 GPT 이미지 도구를 사용합니다. 한 장에 여러 시안을 요청하면 선택할 수 있도록 나눠 보여줍니다. 경계가 맞지 않으면 시안표를 저장하고 시안표 분리에서 직접 조정하세요.</p>
       <p>시안을 고르고 업스케일로 이동하세요. AI 타일 보강은 선택한 영역마다 별도로 생성됩니다. 각 결과의 형태와 디테일을 검토하고 반영할 타일만 남기세요. 보강이 필요 없으면 바로 파일을 만들 수 있습니다.</p>
       <p>이미지 원본과 레퍼런스는 승인 후에만 전송됩니다. 사용량은 계정 한도를 따릅니다. 중단해도 시작된 생성은 사용량에 반영될 수 있습니다.</p>
       <p>

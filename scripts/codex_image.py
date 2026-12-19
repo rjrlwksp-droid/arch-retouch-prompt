@@ -13,7 +13,6 @@ import json
 import os
 import queue
 import re
-import shutil
 import subprocess
 import threading
 import time
@@ -95,10 +94,69 @@ def included_usage(snapshot, limit=95):
     return max(values)
 
 
+def windows_app_cli():
+    """Find the CLI in the current user's registered Codex app, independent of its version."""
+    if os.name != "nt":
+        return None
+    import ctypes as c
+
+    try:
+        kernel = c.WinDLL("kernel32")
+        packages = kernel.GetPackagesByPackageFamily
+        directory = kernel.GetPackagePathByFullName
+        size = c.POINTER(c.c_uint32)
+        packages.argtypes = [c.c_wchar_p, size, c.POINTER(c.c_wchar_p), size, c.c_wchar_p]
+        directory.argtypes = [c.c_wchar_p, size, c.c_wchar_p]
+        family = "OpenAI.Codex_2p2nqsd0c76g0"
+        insufficient = 122
+        count, length = c.c_uint32(), c.c_uint32()
+        if packages(family, c.byref(count), None, c.byref(length), None) != insufficient:
+            return None
+        names = (c.c_wchar_p * count.value)()
+        data = c.create_unicode_buffer(length.value)
+        if packages(family, c.byref(count), names, c.byref(length), data):
+            return None
+        for name in names[:count.value]:
+            path_length = c.c_uint32()
+            if directory(name, c.byref(path_length), None) != insufficient:
+                continue
+            path = c.create_unicode_buffer(path_length.value)
+            if directory(name, c.byref(path_length), path):
+                continue
+            candidate = Path(path.value) / "app" / "resources" / "codex.exe"
+            if candidate.is_file():
+                return str(candidate)
+    except (AttributeError, OSError):
+        pass
+    return None
+
+
+def path_command(name):
+    """Do not pick up a lookalike executable beside the launcher or in the working directory."""
+    cwd = Path.cwd().resolve()
+    for entry in os.get_exec_path():
+        folder = Path(entry.strip('"'))
+        if not folder.is_absolute():
+            continue
+        try:
+            if folder.resolve() == cwd:
+                continue
+            program = folder / name
+            if program.is_file() and os.access(program, os.X_OK):
+                return str(program)
+        except (OSError, RuntimeError):
+            continue
+    return None
+
+
 def codex_command():
-    """Prefer the signed native executable or the npm entry point, never cmd /c or a shell."""
-    if os.name == "nt":
-        npm = shutil.which("codex.cmd")
+    """Use the installed CLI or the one registered with Codex for Windows."""
+    if os.name != "nt":
+        binary = path_command("codex")
+        if binary:
+            return [binary]
+    else:
+        npm = path_command("codex.cmd")
         if npm:
             home = Path(npm).resolve().parent / "node_modules" / "@openai" / "codex"
             for folder in (home / "node_modules" / "@openai", home.parent):
@@ -107,13 +165,30 @@ def codex_command():
                 ):
                     if exe.is_file():
                         return [str(exe)]
-            js, node = home / "bin" / "codex.js", shutil.which("node.exe")
+            js, node = home / "bin" / "codex.js", path_command("node.exe")
             if node and js.is_file():
                 return [node, str(js)]
-    exe = shutil.which("codex.exe" if os.name == "nt" else "codex")
-    if not exe:
-        raise GenerationError("Codex CLI 실행 파일을 찾을 수 없습니다.")
-    return [exe]
+        binary = path_command("codex.exe") or windows_app_cli()
+        if binary:
+            return [binary]
+    raise GenerationError("이 PC에서 Codex를 찾지 못했습니다. 설치 후 작업실을 다시 열어 주세요.")
+
+
+def codex_environment():
+    """Leave local login discovery to Codex. Never inherit API credentials, overrides or a parent turn."""
+    env = os.environ.copy()
+    for name in list(env):
+        if name.upper().startswith(("OPENAI_", "AZURE_OPENAI_")) or name.upper() in {
+            "CODEX_API_KEY",
+            "CODEX_ACCESS_TOKEN",
+            "CODEX_THREAD_ID",
+            "CODEX_SESSION_ID",
+            "CODEX_APP_TOOLS_PIPE_PATH",
+            "CODEX_INTERNAL_ORIGINATOR_OVERRIDE",
+            "CODEX_TOOL_CALL_ID",
+        }:
+            del env[name]
+    return env
 
 
 def failure(info):
@@ -145,19 +220,7 @@ class Client:
         self.input_evidence = "no_reference"
 
     def __enter__(self):
-        env = os.environ.copy()
-        for key in (
-            "OPENAI_API_KEY",
-            "CODEX_API_KEY",
-            "OPENAI_BASE_URL",
-            "OPENAI_ORG_ID",
-            "CODEX_THREAD_ID",
-            "CODEX_SESSION_ID",
-            "CODEX_APP_TOOLS_PIPE_PATH",
-            "CODEX_INTERNAL_ORIGINATOR_OVERRIDE",
-            "CODEX_TOOL_CALL_ID",
-        ):
-            env.pop(key, None)
+        env = codex_environment()
         try:
             self.proc = subprocess.Popen(
                 codex_command() + SERVER_FLAGS,
@@ -264,7 +327,7 @@ class Client:
                 "clientInfo": {
                     "name": "arch_retouch",
                     "title": "Arch Retouch",
-                    "version": "3.0.0",
+                    "version": "3.1.0",
                 }
             },
         )
@@ -279,9 +342,6 @@ class Client:
         account = self.call("account/read", {"refreshToken": False}).get("account")
         if not isinstance(account, dict) or account.get("type") != "chatgpt":
             raise GenerationError("Codex에서 ChatGPT로 로그인한 계정이 필요합니다.")
-        self.account_pin = hashlib.sha256(
-            str(account.get("email", "")).strip().lower().encode()
-        ).hexdigest()
         self.plan_type = account.get("planType")
 
     def image(self, body, inputs, edit):

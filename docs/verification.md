@@ -14,7 +14,7 @@ python -X utf8 scripts/render.py briefs/library.json
 
 ## 재현할 수 있는 검사
 
-Node.js 22 이상에서 `node --test tests/test_print.mjs tests/test_detail.mjs`를 실행하면 합성 패턴으로 용지 맞춤, 비정수 경계, 타일 누락 및 중복, 확대와 부분 교정의 픽셀 일치, PNG·TIFF·PDF 구조를 확인한다. 보강 테스트는 동일 결과와 오정렬 거절, 강한 윤곽과 이음선 보호, 행 단위 출력, 포화로 변하지 않는 픽셀 제외와 작업 분리를 검사한다. Python 검사에는 무드 원본과 레퍼런스의 순서 및 해시, 미승인 실행 차단, 한도 조회 실패, 시안표 구성, 한 번 실행한 요청의 재사용 거부가 포함된다.
+Node.js 22 이상에서 `node --test tests/test_print.mjs tests/test_detail.mjs tests/test_local.mjs`를 실행하면 합성 패턴으로 용지 맞춤, 비정수 경계, 타일 누락 및 중복, 확대와 부분 교정의 픽셀 일치, PNG·TIFF·PDF 구조를 확인한다. 보강 테스트는 동일 결과와 오정렬 거절, 강한 윤곽과 이음선 보호, 행 단위 출력, 포화로 변하지 않는 픽셀 제외와 작업 분리를 검사한다. Python 검사에는 무드 원본과 레퍼런스의 순서 및 해시, 미승인 실행 차단, 한도 조회 실패, 시안표 구성, 한 번 실행한 요청의 재사용 거부가 포함된다.
 
 | 영역 | 확인하는 동작 |
 |---|---|
@@ -43,12 +43,29 @@ Node.js 22 이상에서 `node --test tests/test_print.mjs tests/test_detail.mjs`
 
 별도로 생성한 결과가 있으면 외곽과 기준선을 먼저 대조한다. 크기나 비율이 달라졌다면 원인부터 확인한다. 스튜디오는 비율이 다를 때 원본을 억지로 늘려 겹치지 않는다. [선택 구역 측정 안내](../references/render-evidence.md)에 따라 같은 구도의 파일에만 측정 도구를 적용한다. 작은 오차나 비슷한 평균 밝기로 설계 보존과 사실감을 보증할 수 없다.
 
-## Windows 실행 파일 만들기
+## Windows 실행 파일 확인
 
-기본 스튜디오는 표준 라이브러리만 필요하다. 배포용 실행 파일을 직접 묶을 때는 PyInstaller 6 이상을 사용한다. 저장소 루트에서 아래 명령을 실행하고 배포 시 Python, PyInstaller와 [포함한 자료의 고지](../CONTRIBUTORS.md)를 유지한다.
+공개 실행 파일은 서명되지 않았습니다. [릴리스](https://github.com/rjrlwksp-droid/arch-retouch-prompt/releases/latest)에서 `ArchRetouch.exe`와 `SHA256SUMS.txt`를 같은 폴더에 저장하세요. PowerShell에서 아래 두 줄의 해시가 일치하는지 먼저 확인합니다.
 
 ```powershell
-python -m PyInstaller --onefile --windowed --name ArchRetouch --icon studio/ArchRetouch.ico --add-data "studio:studio" --add-data "references/gongnyang:references/gongnyang" --add-data "CONTRIBUTORS.md:." ArchRetouch.pyw
+Get-FileHash -Algorithm SHA256 -LiteralPath .\ArchRetouch.exe
+Get-Content -LiteralPath .\SHA256SUMS.txt
 ```
 
-실행 파일에는 Codex CLI나 계정 자격 증명이 포함되지 않는다. 작업실은 처음 열릴 때 로그인 상태를 확인한다. 별도의 `python -X utf8 scripts/render.py --check` 명령으로도 확인할 수 있다. 사용자의 실제 이미지 도구 이용 가능 여부는 요청 전에는 확정할 수 없다.
+실행기를 열면 현재 사용자에게 설치된 Codex를 확인합니다. Windows에서 PATH에 등록된 CLI가 없으면 등록된 Codex 앱의 실행 파일도 찾습니다. Codex의 이미지 생성 도구 사용 가능 여부는 실제 요청 시 계정 상태에 따라 달라집니다. 아래 명령은 이미지 요청 없이 각각 화면 파일과 로그인 상태를 점검합니다. 정상이라면 두 명령 모두 0이 표시됩니다. 로그인 확인이 실패하면 두 번째 명령은 4를 반환합니다.
+
+```powershell
+(Start-Process -FilePath .\ArchRetouch.exe -ArgumentList '--self-check' -Wait -PassThru -WindowStyle Hidden).ExitCode
+(Start-Process -FilePath .\ArchRetouch.exe -ArgumentList '--check-codex' -Wait -PassThru -WindowStyle Hidden).ExitCode
+```
+
+## 직접 빌드하기
+
+64비트 Windows에서 깨끗한 저장소와 Python 3.10 이상, PyInstaller 6 이상을 사용합니다. 배포본은 Python 3.12.10과 PyInstaller 6.22.3으로 검증했습니다.
+
+```powershell
+python -m pip install PyInstaller==6.22.3
+python -X utf8 scripts/build_windows.py
+```
+
+`dist`에 실행 파일, 검증 해시, Python·PyInstaller·외부 자료의 고지가 생성됩니다. 실행기는 허용 목록의 작업실 화면과 기본 예시만 묶고 Codex 프로그램, 계정, 사용자 이미지, 환경변수 파일은 포함하지 않습니다. [기여자 고지](../CONTRIBUTORS.md)를 함께 유지하세요.

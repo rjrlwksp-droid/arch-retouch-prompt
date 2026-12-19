@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { extract, compress, applyDetails, describe, patchTag } from "../studio/lab/detail.mjs";
 import { compare, reading } from "../studio/lab/reference.mjs";
-import { pair, freshId, work } from "../studio/lab/channel.mjs";
 
 function pairImages(w, h) {
   const source = new Uint8Array(w * h * 3),
@@ -97,55 +96,4 @@ test("Reference observations are direction-dependent and flatten alpha onto whit
   assert.match(compare(bright, blue).note, /푸른/);
   assert.match(compare(blue, bright).note, /따뜻한/);
   assert.throws(() => reading(new Uint8Array(1), 2, 1));
-});
-test("Encrypted jobs are scoped to the session, kind, job and request direction", async () => {
-  const a = await pair(),
-    b = await pair(),
-    id = freshId(),
-    session = freshId();
-  const x = await a.bind(b.publicKey, id, session, "mood");
-  const y = await b.bind(a.publicKey, id, session, "mood");
-  const job = { kind: "mood", prompt: "one view" },
-    wire = await x.seal(job, "request");
-  assert.deepEqual(await y.open(wire, "request"), job);
-  await assert.rejects(y.open(wire, "response"));
-  for (const args of [
-    [freshId(), session, "mood"],
-    [id, freshId(), "mood"],
-    [id, session, "tile"],
-  ]) {
-    const other = await b.bind(a.publicKey, ...args);
-    await assert.rejects(other.open(wire, "request"));
-  }
-  wire[wire.length - 1] ^= 128;
-  await assert.rejects(y.open(wire, "request"));
-});
-test("Invalid approvals, revoked requests and execution failures never get retried", async () => {
-  for (const testCase of ["blocked", "revoked", "failed"]) {
-    const a = await pair(),
-      b = await pair(),
-      id = freshId(),
-      session = freshId(),
-      kind = "edit";
-    const k = await a.bind(b.publicKey, id, session, kind);
-    const wire = await k.seal({ kind, approved: testCase !== "blocked" }, "request");
-    let calls = 0,
-      result;
-    const call = async (method, _, body) => {
-      if (method === "next") return { id, kind, lease: freshId(), public: a.publicKey };
-      if (method === "fetch") return wire;
-      if (method === "ping") return { active: testCase !== "revoked" };
-      if (method === "finish") {
-        result = await k.open(body, "response");
-        return {};
-      }
-      assert.fail(method);
-    };
-    await work(call, { keys: b, session, total: 0 }, async () => {
-      calls++;
-      throw Error("intentional");
-    });
-    assert.equal(calls, testCase === "failed" ? 1 : 0);
-    if (testCase !== "revoked") assert.ok(result.error);
-  }
 });

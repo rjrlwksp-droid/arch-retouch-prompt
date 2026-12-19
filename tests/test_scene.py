@@ -39,8 +39,6 @@ def mood(**kwargs):
 
 
 class Capture:
-    account_pin = "a" * 64
-    plan_type = "promax"
     input_evidence = "attachment_order_only"
     used_percent = 26
 
@@ -64,7 +62,7 @@ class Scene(TestCase):
     def test_transfer_uses_both_actual_inputs_in_order(self):
         capture = Capture()
         q = mood()
-        response = scene.run(q, factory=lambda _: capture, pin=capture.account_pin)
+        response = scene.run(q, factory=lambda _: capture)
         self.assertEqual(len(capture.calls), 1)
         body, paths, edit, actual = capture.calls[0]
         self.assertEqual(actual, [a["sha256"] for a in q["images"]])
@@ -171,16 +169,11 @@ class Scene(TestCase):
         with self.assertRaises(scene.Error):
             scene.compose(q, files[::-1])
 
-    def test_account_change_or_non_pro_stops_a_pinned_job(self):
-        for plan, pin in (
-            ("pro", "b" * 64),
-            ("business", "a" * 64),
-            ("plus", "a" * 64),
-        ):
+    def test_no_external_route_or_credentials_in_a_scene(self):
+        for name in ("accountPin", "provider", "route", "apiKey", "url", "session", "command"):
             c = Capture()
-            c.plan_type = plan
-            with self.assertRaises(scene.Error):
-                scene.run(mood(), factory=lambda _: c, pin=pin)
+            with self.subTest(field=name), self.assertRaises(scene.Error):
+                scene.run(mood(**{name: "untrusted"}), factory=lambda _: c)
             self.assertEqual(c.calls, [])
 
     def test_server_failure_is_terminal(self):

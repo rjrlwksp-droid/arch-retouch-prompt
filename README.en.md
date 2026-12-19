@@ -2,6 +2,8 @@
 
 [한국어](README.md)
 
+**[Download ArchRetouch.exe for Windows x64](https://github.com/rjrlwksp-droid/arch-retouch-prompt/releases/latest/download/ArchRetouch.exe)** · [Release notes and SHA-256 checksums](https://github.com/rjrlwksp-droid/arch-retouch-prompt/releases/latest)
+
 **Give an architectural view the mood of another photograph.** The original sets the massing, openings, facade rhythm and viewpoint. Choose the reference qualities to transfer, compare generated proofs, then upscale one selected view for print.
 
 Arch Retouch Studio turns a short brief into a shot-specific prompt and three visual checks. The Korean-language studio and the compiler work locally. Actual image creation is optional and uses the built-in GPT image tool through a locally installed [Codex CLI](https://developers.openai.com/codex/cli/) signed in with ChatGPT.
@@ -11,6 +13,12 @@ Arch Retouch Studio turns a short brief into a shot-specific prompt and three vi
 | ![Limestone courtyard](studio/lab/courtyard.webp) | ![Round pavilion at dusk](studio/lab/twilight.webp) | ![Courtyard at dusk](docs/mood-result.webp) |
 
 These are fictional scenes. The [comparison view](docs/studio.png) lets you check the roofline, openings and perspective before approving the edit.
+
+## Local Windows launcher
+
+Sign in to Codex on this PC using your own ChatGPT account and double-click **ArchRetouch.exe**. It opens a private loopback address in your default browser. The executable is unsigned and includes Python. Compare its SHA-256 with the release checksum before running it.
+
+**이 PC의 Codex 연결됨** indicates that Studio found your signed-in Codex. Click **Codex 연결 안내** to check the connection. If automatic detection fails, install [Codex CLI](https://developers.openai.com/codex/cli/), run `codex login` and restart Studio. The app accepts no API keys. Approved image jobs send your selected prompts and images through your local Codex to OpenAI. Account limits and image tool availability apply. Standard resizing and print assembly do not start image jobs.
 
 ## Run the studio
 
